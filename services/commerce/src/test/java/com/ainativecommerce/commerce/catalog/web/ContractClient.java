@@ -15,16 +15,16 @@ import tools.jackson.databind.json.JsonMapper;
  * Calls the API through {@link MockMvcTester} and validates every response against {@code contracts/commerce.yaml}:
  * the status must be documented for the operation, and the media type and body must match its schema (ADR-0008).
  */
-final class ContractClient {
+public final class ContractClient {
 
     /** A response that already passed contract validation. */
-    record ContractResponse(int status, String contentType, JsonNode body) {}
+    public record ContractResponse(int status, String contentType, JsonNode body) {}
 
     private final MockMvcTester mvc;
     private final JsonMapper json;
     private final ContractValidation contract = ContractValidation.commerceApi();
 
-    ContractClient(MockMvcTester mvc, JsonMapper json) {
+    public ContractClient(MockMvcTester mvc, JsonMapper json) {
         this.mvc = mvc;
         this.json = json;
     }
@@ -35,7 +35,7 @@ final class ContractClient {
      * @param uri path and query, already percent-encoded and sent as is (e.g. {@code /api/v1/products?size=1%200}
      *     sends {@code size="1 0"}); it is not a URI template
      */
-    ContractResponse get(String operationId, String uri) {
+    public ContractResponse get(String operationId, String uri) {
         MvcTestResult result = mvc.get().uri(URI.create(uri)).exchange();
         MockHttpServletResponse response = result.getResponse();
         String contentType = Objects.requireNonNullElse(response.getContentType(), "");
