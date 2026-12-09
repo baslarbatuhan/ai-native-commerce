@@ -19,6 +19,33 @@ class StrictParameterBindingTest {
     private final WebDataBinder binder = binder();
 
     @Test
+    void acceptsPlainDecimalIntegersIncludingNegativeOnes() {
+        assertThat(binder.convertIfNecessary("0", int.class)).isEqualTo(0);
+        assertThat(binder.convertIfNecessary("100", int.class)).isEqualTo(100);
+        assertThat(binder.convertIfNecessary("-1", int.class))
+                .as("reaches @Min")
+                .isEqualTo(-1);
+        assertThat(binder.convertIfNecessary("2147483647", Integer.class)).isEqualTo(Integer.MAX_VALUE);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {"", " ", "0x64", "#10", "+1", "1 0", " 1", "1 ", "1.5", "1e1", "01", "abc", "2147483648", "-"})
+    void rejectsWhatSpringsDefaultNumberParsingWouldAccept(String value) {
+        assertThatThrownBy(() -> binder.convertIfNecessary(value, int.class)).isInstanceOf(TypeMismatchException.class);
+        assertThatThrownBy(() -> binder.convertIfNecessary(value, Integer.class))
+                .isInstanceOf(TypeMismatchException.class);
+    }
+
+    @Test
+    void springsDefaultNumberParsingIsLenient() {
+        WebDataBinder plain = new WebDataBinder(null);
+
+        assertThat(plain.convertIfNecessary("0x64", int.class)).isEqualTo(100);
+        assertThat(plain.convertIfNecessary("#10", int.class)).isEqualTo(16);
+    }
+
+    @Test
     void acceptsCanonicalUuidsInEitherCase() {
         UUID expected = UUID.fromString("0193f0a1-4c2e-7b5d-9a10-3e5f7c9d1b2a");
 

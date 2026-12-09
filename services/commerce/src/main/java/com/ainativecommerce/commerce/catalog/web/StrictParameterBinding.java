@@ -15,15 +15,36 @@ import org.springframework.web.bind.annotation.InitBinder;
  * <p>These are custom property editors on purpose, not {@code Converter}s: when a {@code ConversionService} converter
  * fails, Spring's {@code TypeConverterDelegate} falls back to the default editors, which would accept
  * {@code 1-2-3-4-5} and {@code ""} as UUIDs and the constant name {@code PRICE_ASC} as a sort. A custom editor is
- * used instead of the conversion service, with no fallback.
+ * used instead of the conversion service, with no fallback. Integers get one too: Spring's default
+ * ({@code NumberUtils.parseNumber}) accepts hex ({@code 0x64}), {@code #10}, a leading {@code +} and whitespace.
  */
 @ControllerAdvice
 class StrictParameterBinding {
 
     @InitBinder
     void strictParameters(WebDataBinder binder) {
+        binder.registerCustomEditor(int.class, new IntegerEditor());
+        binder.registerCustomEditor(Integer.class, new IntegerEditor());
         binder.registerCustomEditor(UUID.class, new UuidEditor());
         binder.registerCustomEditor(ProductSort.class, new ProductSortEditor());
+    }
+
+    /**
+     * {@code type: integer, format: int32}: an optional minus sign and decimal digits without leading zeros, nothing
+     * else. Values beyond int32 fail like any other non-integer. The minus sign is accepted so that {@code -1} is an
+     * integer and reaches the {@code @Min} constraint.
+     */
+    static final class IntegerEditor extends PropertyEditorSupport {
+
+        private static final Pattern INTEGER = Pattern.compile("^-?(0|[1-9][0-9]*)$");
+
+        @Override
+        public void setAsText(String text) {
+            if (text == null || !INTEGER.matcher(text).matches()) {
+                throw new IllegalArgumentException("Not an integer: " + text);
+            }
+            setValue(Integer.parseInt(text)); // NumberFormatException (an IllegalArgumentException) beyond int32
+        }
     }
 
     /**

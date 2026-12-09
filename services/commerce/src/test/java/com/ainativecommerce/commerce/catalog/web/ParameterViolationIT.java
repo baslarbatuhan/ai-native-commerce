@@ -37,6 +37,8 @@ class ParameterViolationIT {
      * A violating value for one parameter.
      *
      * @param keyword the contract schema keyword the value violates
+     * @param value the value as it appears in the URI, percent-encoded ({@code %2B1} is {@code +1}, {@code 1%200} is
+     *     {@code "1 0"}, {@code %2310} is {@code #10}); a raw {@code +} in a query means a space
      */
     record Violation(String operationId, String parameter, String in, String keyword, String value) {
 
@@ -66,16 +68,31 @@ class ParameterViolationIT {
     static Stream<Violation> violations() {
         return Stream.of(
                         query("categoryId", "format", "not-a-uuid", "123", "1-2-3-4-5", ""),
-                        query("minPrice", "pattern", "abc", "-1", "1e3", "1.234", "01", "12345678901", ""),
-                        query("maxPrice", "pattern", "abc", "-1", "1e3", "1.234"),
+                        query(
+                                "minPrice",
+                                "pattern",
+                                "abc",
+                                "-1",
+                                "1e3",
+                                "1.234",
+                                "01",
+                                "12345678901",
+                                "",
+                                "%2B1",
+                                "%201",
+                                "1%20",
+                                "0x10",
+                                "1%2C5"),
+                        query("maxPrice", "pattern", "abc", "-1", "1e3", "1.234", "%2B1", "%201", "0x10"),
                         query("page", "minimum", "-1"),
                         query("page", "maximum", "10001"),
-                        query("page", "type", "1.5", "abc"),
-                        query("page", "format", "2147483648"), // beyond int32
+                        // NumberUtils.parseNumber (Spring's default) would accept hex, '#', '+' and inner spaces
+                        query("page", "type", "1.5", "abc", "0x10", "%2310", "%2B1", "1%200", "%201", "1e1"),
+                        query("page", "format", "2147483648", "99999999999"), // beyond int32
                         query("size", "minimum", "0"),
                         query("size", "maximum", "101", "500"),
-                        query("size", "type", "2.5", "abc"),
-                        query("size", "format", "99999999999"), // beyond int32
+                        query("size", "type", "2.5", "abc", "0x10", "%2310", "%2B1", "1%200", "%201", "1e1"),
+                        query("size", "format", "2147483648", "99999999999"), // beyond int32
                         query("sort", "enum", "unknown", "PRICE_ASC", "price-asc"),
                         path("getProduct", "productId", "format", "123", "not-a-uuid", VALID_UUID + "0"),
                         path(

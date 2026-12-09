@@ -3,6 +3,7 @@ package com.ainativecommerce.commerce.catalog.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ainativecommerce.commerce.catalog.internal.ContractValidation;
+import java.net.URI;
 import java.util.Objects;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -31,10 +32,11 @@ final class ContractClient {
     /**
      * {@code GET uri} as the operation {@code operationId}.
      *
-     * @param uri path and query, already encoded (e.g. {@code /api/v1/products?size=5})
+     * @param uri path and query, already percent-encoded and sent as is (e.g. {@code /api/v1/products?size=1%200}
+     *     sends {@code size="1 0"}); it is not a URI template
      */
     ContractResponse get(String operationId, String uri) {
-        MvcTestResult result = mvc.get().uri(uri).exchange();
+        MvcTestResult result = mvc.get().uri(URI.create(uri)).exchange();
         MockHttpServletResponse response = result.getResponse();
         String contentType = Objects.requireNonNullElse(response.getContentType(), "");
         JsonNode body = json.readTree(response.getContentAsByteArray());

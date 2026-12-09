@@ -183,6 +183,19 @@ class CatalogApiIT {
                 .containsExactlyInAnyOrder("size", "page", "minPrice");
     }
 
+    /** Spring's default number parsing would read these as size 100, page 16 and size 10 (QA review S1). */
+    @Test
+    void integerParametersAcceptPlainDecimalsOnly() {
+        for (String query : List.of("size=0x64", "page=%2310", "size=1%200", "page=99999999999")) {
+            ContractResponse response = api.get("listProducts", "/api/v1/products?" + query);
+
+            assertThat(response.status()).as(query).isEqualTo(400);
+            assertThat(response.body().get("errors").get(0).get("reason").asString())
+                    .as(query)
+                    .isEqualTo("must be an integer");
+        }
+    }
+
     /** The contract's reasons are English whatever the client's or the JVM's locale (the dev machine is Turkish). */
     @Test
     void validationReasonsAreEnglishForATurkishClient() {
