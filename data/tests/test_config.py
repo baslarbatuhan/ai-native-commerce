@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 from decimal import Decimal
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -189,3 +190,81 @@ def test_committed_config_loads() -> None:
         cfg.sources.image_url_base
         == "https://amazon-berkeley-objects.s3.amazonaws.com/images/small/"
     )
+    # ADR-0009: the official OPUS-MT zip, pinned; never part of the ABO inputs.
+    assert cfg.sources.model is not None
+    assert cfg.sources.model.file.url.startswith("https://object.pouta.csc.fi/Tatoeba-MT-models/")
+    assert cfg.sources.model.file not in cfg.sources.all_files()
+    # Plan 1.2 decoding and QA/retry settings.
+    mt = cfg.mt
+    assert (mt.compute_type, mt.intra_threads) == ("int8", 0)
+    assert (mt.decoding.beam_size, mt.decoding.max_decoding_length) == (4, 256)
+    assert mt.decoding.max_batch_size == 32
+    assert (mt.retry.beam_size, mt.retry.no_repeat_ngram_size) == (5, 3)
+    assert mt.retry.repetition_penalty == Fraction("1.2")
+    assert (mt.qa.ratio_min, mt.qa.ratio_max) == (Fraction("0.6"), Fraction("2.0"))
+    assert (mt.qa.min_chars, mt.qa.repeat_ngram, mt.qa.repeat_times) == (20, 3, 3)
+
+
+MT_BASE: dict[str, Any] = {
+    "runtime": {"compute_type": "int8", "intra_threads": 0, "chunk_size": 64},
+    "decoding": {"beam_size": 4, "max_decoding_length": 256, "max_batch_size": 32},
+    "retry": {"beam_size": 5, "repetition_penalty": "1.2", "no_repeat_ngram_size": 3},
+    "qa": {
+        "min_chars": 20,
+        "length_ratio": ["0.6", "2.0"],
+        "repeat_ngram": 3,
+        "repeat_times": 3,
+        "untranslated_min_words": 3,
+    },
+}
+
+
+def test_mt_settings_parse_and_inherit_decoding_limits() -> None:
+    mt = config.parse_mt(MT_BASE)
+    assert mt.retry.max_decoding_length == 256 and mt.retry.max_batch_size == 32
+    assert mt.fingerprint_json()["retry"]["repetitionPenalty"] == "1.2"
+    assert "intra" not in str(mt.fingerprint_json()).casefold()
+
+
+@pytest.mark.parametrize(
+    ("path", "value", "message"),
+    [
+        (("runtime", "compute_type"), "float16", "not a CPU type"),
+        (("decoding", "beam_size"), 0, "beam_size: expected an integer >= 1"),
+        (("qa", "length_ratio"), ["2.0", "0.6"], "0 < min < max"),
+        (("qa", "length_ratio"), ["0.6"], r"\[min, max\] pair"),
+        (("retry", "repetition_penalty"), "-1", "non-negative decimal"),
+        (("runtime", "chunk_size"), 0, "chunk_size: expected an integer >= 1"),
+    ],
+)
+def test_mt_settings_reject_bad_values(path: tuple[str, str], value: Any, message: str) -> None:
+    doc = copy.deepcopy(MT_BASE)
+    doc[path[0]][path[1]] = value
+    with pytest.raises(ConfigError, match=message):
+        config.parse_mt(doc)
+
+
+def test_model_source_is_optional_and_its_dir_a_plain_name(tmp_path: Path) -> None:
+    sha = "a" * 64
+    abo = (
+        "abo:\n"
+        "  image_url_base: https://example.org/images/small/\n"
+        f"  listings:\n    - {{name: l0.json.gz, url: https://example.org/l0, sha256: '{sha}'}}\n"
+        f"  images: {{name: images.csv.gz, url: https://example.org/i, sha256: '{sha}'}}\n"
+    )
+    path = tmp_path / "sources.yaml"
+    path.write_bytes(abo.encode())
+    assert config.load_sources(path).model is None
+    model = (
+        "models:\n  opus_mt:\n    dir: {dir}\n"
+        "    file: {{name: m.zip, url: {url}, sha256: '{sha}'}}\n"
+    )
+    path.write_bytes((abo + model.format(dir="opus", url="https://e.org/m.zip", sha=sha)).encode())
+    loaded = config.load_sources(path).model
+    assert loaded is not None and loaded.model_dir(tmp_path) == tmp_path / "models" / "opus"
+    path.write_bytes((abo + model.format(dir="../x", url="https://e.org/m.zip", sha=sha)).encode())
+    with pytest.raises(ConfigError, match="not a plain name"):
+        config.load_sources(path)
+    path.write_bytes((abo + model.format(dir="opus", url="http://e.org/m.zip", sha=sha)).encode())
+    with pytest.raises(ConfigError, match="only https"):
+        config.load_sources(path)

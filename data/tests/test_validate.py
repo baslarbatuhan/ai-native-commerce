@@ -199,16 +199,27 @@ def test_fixture_slugs_cover_both_files_and_locales() -> None:
 # --- seed directory -------------------------------------------------------------------------------
 
 
+TRANSLATION = {
+    "segments": 10,
+    "outcomes": {"ok": 6, "retried": 2, "flagged": 1, "fallback_en": 1},
+}
+
+
 def write_seed(
-    tmp_path: Path, doc: dict[str, Any] | None = None, data: bytes | None = None
+    tmp_path: Path,
+    doc: dict[str, Any] | None = None,
+    data: bytes | None = None,
+    translation: Any = TRANSLATION,
 ) -> Path:
     catalog = data if data is not None else assemble.render_json(doc or document())
     (tmp_path / assemble.CATALOG_FILE).write_bytes(catalog)
     parsed = document() if doc is None else doc
-    manifest = {
+    manifest: dict[str, Any] = {
         "counts": {"categories": len(parsed["categories"]), "products": len(parsed["products"])},
         "catalog": {"file": assemble.CATALOG_FILE, "sha256": hashlib.sha256(catalog).hexdigest()},
     }
+    if translation is not None:
+        manifest["translation"] = translation
     (tmp_path / assemble.MANIFEST_FILE).write_bytes(assemble.render_json(manifest))
     (tmp_path / assemble.NOTICE_FILE).write_bytes(
         b"Amazon Berkeley Objects, licensed under CC BY 4.0.\n"
@@ -310,3 +321,30 @@ def test_missing_files(tmp_path: Path, name: str) -> None:
     seed = write_seed(tmp_path)
     (seed / name).unlink()
     assert any(e.endswith("missing") for e in seed_errors(seed))
+
+
+@pytest.mark.parametrize(
+    ("translation", "message"),
+    [
+        (None, "manifest.json: translation is missing"),
+        (
+            {"segments": -1, "outcomes": TRANSLATION["outcomes"]},
+            "manifest.json: translation.segments must be a non-negative integer",
+        ),
+        (
+            {"segments": 10, "outcomes": {"ok": 10}},
+            "manifest.json: translation.outcomes must have exactly ok, retried, flagged, "
+            "fallback_en",
+        ),
+        (
+            {"segments": 10, "outcomes": {**TRANSLATION["outcomes"], "flagged": -1, "ok": 8}},
+            "manifest.json: translation.outcomes.flagged must be a non-negative integer",
+        ),
+        (
+            {"segments": 11, "outcomes": TRANSLATION["outcomes"]},
+            "manifest.json: translation: outcomes sum to 10, expected 11 segments",
+        ),
+    ],
+)
+def test_translation_outcome_checks(tmp_path: Path, translation: Any, message: str) -> None:
+    assert seed_errors(write_seed(tmp_path, translation=translation)) == [message]

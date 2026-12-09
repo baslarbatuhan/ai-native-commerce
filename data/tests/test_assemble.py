@@ -12,6 +12,7 @@ from pipeline_fixtures import Workspace, make_workspace
 from anc_data import abo, assemble, images, select, validate
 from anc_data.cli import COMMERCE_FIXTURES, SCHEMA_PATH
 from anc_data.config import Config, load_config
+from anc_data.mt.translate import fake_translator
 from anc_data.translator import FAKE_PREFIX, FakeTranslator
 
 SCHEMA = validate.load_schema(SCHEMA_PATH)
@@ -28,7 +29,9 @@ def built(
     selection = select.select(
         records, cfg.categories, cfg.glossary, index, cfg.sources.image_url_base
     )
-    translations = assemble.translate_all(selection.items, FakeTranslator(), cfg.glossary)
+    translations = assemble.translate_all(
+        selection.items, fake_translator(FakeTranslator(), cfg.mt), cfg.glossary
+    )
     document = assemble.build_document(selection, cfg.categories, cfg.glossary, translations)
     data = assemble.render_json(document)
     manifest = assemble.build_manifest(
@@ -194,7 +197,9 @@ def test_translations_are_cleaned_and_fall_back_to_english_when_empty(tmp_path: 
             return ["​" if s.startswith("A") else f"  {FAKE_PREFIX}{s}​ " for s in segments]
 
     cfg, selection = fixture_selection(tmp_path)
-    translations = assemble.translate_all(selection.items, BlankTranslator(), cfg.glossary)
+    translations = assemble.translate_all(
+        selection.items, fake_translator(BlankTranslator(), cfg.mt), cfg.glossary
+    )
     assert translations.fallback_en > 0
     assert (
         translations.get("A roomy sofa for the living room.") == "A roomy sofa for the living room."
@@ -213,4 +218,4 @@ def test_translator_output_count_mismatch_fails(tmp_path: Path) -> None:
 
     cfg, selection = fixture_selection(tmp_path)
     with pytest.raises(RuntimeError, match="returned 0 outputs"):
-        assemble.translate_all(selection.items, Short(), cfg.glossary)
+        assemble.translate_all(selection.items, fake_translator(Short(), cfg.mt), cfg.glossary)

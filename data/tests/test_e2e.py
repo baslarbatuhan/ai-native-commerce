@@ -98,7 +98,11 @@ def test_build_produces_a_valid_seed(
     assert "B0CASE0001" not in skus and "B0LAMP0001" not in skus and "B0NOIMG001" not in skus
     chair = next(p for p in products if p["categoryKey"] == "furniture/chairs")
     assert chair["name"]["en"].startswith("Rivet ")  # "Amazon Brand - " removed
-    assert chair["name"]["tr"] == FAKE_PREFIX + chair["name"]["en"]
+    # The brand prefix is detached before MT and put back verbatim (never translated).
+    assert chair["brand"] == "Rivet"
+    assert chair["name"]["tr"] == "Rivet " + FAKE_PREFIX + chair["name"]["en"].removeprefix(
+        "Rivet "
+    )
     assert chair["attributes"]["color"] == {
         "en": "Black",
         "tr": "Siyah",
@@ -126,6 +130,14 @@ def test_build_produces_a_valid_seed(
     manifest = json.loads((out / assemble.MANIFEST_FILE).read_bytes().decode("utf-8"))
     assert manifest["counts"]["perRoot"] == {"furniture": 5, "shoes": 5}
     assert manifest["translator"] == {"kind": "fake"}
+    assert manifest["translation"]["outcomes"] == {
+        "ok": 25,
+        "retried": 0,
+        "flagged": 0,
+        "fallback_en": 0,
+    }
+    # 3 "Rivet ..." chairs + 5 "find. ..." shoes; the "Stone & Beam" sofas carry the brand "Rivet".
+    assert manifest["translation"]["brandPrefixedNames"] == 8
 
 
 def test_builds_are_byte_identical_across_hash_seeds(
@@ -175,30 +187,16 @@ def test_build_refuses_fake_translations_in_data_seed(
     assert "refusing to write fake translations to data/seed" in capsys.readouterr().err
 
 
-def test_mt_translator_and_eval_are_added_in_t4(
+def test_mt_build_needs_the_model_entry(
     workspace: Workspace,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.setenv(cli.CACHE_ENV, str(workspace.cache_dir))
-    assert (
-        cli.main(
-            [
-                "--config-dir",
-                str(workspace.config_dir),
-                "build",
-                "--translator",
-                "mt",
-                "--out",
-                str(tmp_path),
-            ]
-        )
-        == 1
-    )
-    assert "added in 1.2 T4" in capsys.readouterr().err
-    assert cli.main(["--config-dir", str(workspace.config_dir), "eval"]) == 1
-    assert "added in 1.2 T4" in capsys.readouterr().err
+    config = ["--config-dir", str(workspace.config_dir)]
+    assert cli.main([*config, "build", "--translator", "mt", "--out", str(tmp_path)]) == 1
+    assert "config/sources.yaml has no models.opus_mt entry" in capsys.readouterr().err
 
 
 def test_build_without_cached_inputs_fails_without_downloading(

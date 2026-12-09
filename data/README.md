@@ -7,27 +7,33 @@ MT model. Plan: `docs/plans/2026-12-09-1.2-seed-pipeline.md`.
 
 ```
 config/sources.yaml ──▶ fetch ──▶ $ANC_DATA_CACHE/abo/ (16 listings_*.json.gz + images.csv.gz, SHA-256 pinned)
+                          │
+                          └────▶ $ANC_DATA_CACHE/models/opus-mt-tc-big-en-tr/ (OPUS-MT zip ─▶ CTranslate2 int8)
                                         │
                      profile ◀──────────┤──▶ eval/abo-profile.md ──▶ config/categories.yaml (by hand)
                                         ▼
 build:  select (eligibility, record dedupe, SKU collisions, variant cap, quotas; hash-ranked)
           ─▶ clean (names, bullets, HTML descriptions, attributes, images)
-          ─▶ translate (fake in T3; OPUS-MT/CTranslate2 + cache in T4)
+          ─▶ translate (OPUS-MT on CTranslate2: brand prefix kept, QA + one retry + English fallback,
+                        per-segment cache $ANC_DATA_CACHE/mt/tm.sqlite3)
           ─▶ assemble (catalog.v1.json + manifest.json, deterministic bytes)
-          ─▶ validate (schema + invariants + slugs + counts)
+          ─▶ validate (schema + invariants + slugs + counts + MT outcome counts)
                                         ▼
-                            seed/ (committed in T4) ──▶ task data:seed ──▶ commerce import
+                            seed/ (committed) ──▶ task data:seed ──▶ commerce import
+eval:   native tr_TR pairs (names, bullets) ─▶ seeded sample ─▶ MT (same cache) ─▶ sacrebleu
+          ─▶ eval/mt/report.md + metrics.json (committed, deterministic) + run-stats.json
 ```
 
 ## Stages
 
 | Command | What it does |
 |---|---|
-| `python -m anc_data fetch` | Downloads the ABO inputs (https only, `.part` + SHA-256 check + atomic rename; verified files are skipped). |
+| `python -m anc_data fetch` | Downloads the ABO inputs and the OPUS-MT zip (https only, `.part` + SHA-256 check + atomic rename; verified files are skipped), then converts the model to CTranslate2 int8 and deletes the zip. `--abo-only` skips the model. |
 | `python -m anc_data profile` | Counts per product type, language and `tr_TR` pairing shape; writes `eval/abo-profile.md`. |
+| `python -m anc_data build` | Full pipeline with MT into `seed/` (`--intra-threads N` overrides `config/mt.yaml`). |
 | `python -m anc_data build --translator fake --out out/fake` | Full pipeline without MT (refuses to write fake text to `seed/`). |
 | `python -m anc_data validate` | Validates `seed/` (or `--seed-dir`). |
-| `python -m anc_data eval` | MT evaluation against native `tr_TR` (1.2 T4). |
+| `python -m anc_data eval` | MT evaluation against native `tr_TR` into `eval/mt/` (ADR-0011). |
 
 Run them through Task (`task data:profile`, `task data:validate`, …) or by hand as described in `CLAUDE.md`.
 
@@ -40,6 +46,33 @@ Run them through Task (`task data:profile`, `task data:validate`, …) or by han
 | ABO records / unique items | 147,702 / 145,615 |
 | `profile` | ~66 s |
 | `build --translator fake` | ~31 s, 2,000 products, 34 categories, 4.5 MB `catalog.v1.json` |
+| OPUS-MT zip (download once, deleted after conversion) | 872 MB (~52 s); `.npz` inside 939 MB |
+| Conversion to CTranslate2 int8 (`fetch`) | 18 s, peak RSS 1.26 GB; `ct2-int8/` 246 MB |
+| `build` with MT, cold cache (`intra_threads=0`, 20 logical CPUs) | 28.6 min, 8,899 unique segments, 148,760 target tokens (89 tok/s), peak RSS 0.8 GB, `catalog.v1.json` 4.6 MB |
+| `eval`, cold cache | 6.5 min (1,519 segments translated) |
+| warm `task --yes data:build` (all cache hits, no model load) | ~2 min, byte-identical outputs |
+
+## Machine translation (ADR-0009)
+
+- **Model:** the official OPUS-MT release behind `Helsinki-NLP/opus-mt-tc-big-en-tr` (CC BY 4.0), converted
+  by CTranslate2's OPUS-MT converter (Python API) to int8. Only `mt/ct2_adapter.py` imports `ctranslate2`
+  and `sentencepiece`; no torch, no transformers. Settings: `config/mt.yaml`.
+- **Segments:** names (without a leading brand: `Rivet Mid-Century Sofa` translates `Mid-Century Sofa` and
+  keeps `Rivet ` verbatim), bullets, description sentences (`segment.py`) and unique attribute values that
+  the colour glossary does not cover. Each unique segment is translated once.
+- **Source and output handling:** the model's own `preprocess.sh` punctuation normalization is ported;
+  characters outside the model's vocabulary (`°`, `®`, the multiplication sign) are copied back in order
+  instead of SentencePiece's `⁇`; the output goes through the full `clean` (never a case change).
+- **QA and retry:** `empty` for every segment; for segments of ≥ 20 characters also a TR/EN length ratio
+  outside [0.6, 2.0], a word 3-gram repeated 3 times (and more often than in the source), output equal to
+  the input (≥ 3 words) and a different multiset of digit runs. A flagged segment is translated once more
+  with beam 5, repetition penalty 1.2 and no repeated 3-grams. Outcomes: `ok`, `retried` (the retry is
+  clean), `flagged` (flags left: the retry's output, or the first one if the retry was empty) and
+  `fallback_en` (empty twice: the English text). The manifest counts them.
+- **Cache:** `$ANC_DATA_CACHE/mt/tm.sqlite3`, keyed by the model fingerprint and the segment's SHA-256,
+  holding the post-retry result. A warm build loads no model and rewrites the seed byte for byte.
+- **Run facts:** `eval/mt/run-stats.json` (wall time, tokens/s, peak memory, threads, CPU), rewritten only
+  by a run with cache misses; never part of the determinism claim.
 
 ## Selection in short
 
@@ -102,8 +135,10 @@ Every rule below is narrow and tested; T4's `seed/NOTICE.md` lists them as modif
   | `beauty-personal-care/skin-care` | whitening, lightening, fairness | skin whitening products |
   | `sports-outdoors/sports-gear` | amazon gear, t-shirt, tee shirt, polo, hat | Amazon Gear apparel |
 
-- **Generated:** prices and stock (synthetic, deterministic per SKU, TRY); Turkish text (local MT, T4) and
-  hand-written Turkish category names.
+- **Translated:** all Turkish product text by the local OPUS-MT model (section above), leading brands kept
+  verbatim, English kept for segments that came back empty twice; not post-edited by a human.
+- **Generated:** prices and stock (synthetic, deterministic per SKU, TRY); hand-written Turkish colour and
+  category names.
 
 ## Attribution
 

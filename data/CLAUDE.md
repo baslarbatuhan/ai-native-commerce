@@ -6,8 +6,8 @@ Python project that turns Amazon Berkeley Objects (ABO, CC BY 4.0) listings into
 
 ## Commands
 
-Use the Task tasks (`task data:test`, `data:typecheck`, `data:validate`, `data:profile`, `data:build`,
-`data:seed`). They set `PYTHONUTF8=1`, `UV_PYTHON_DOWNLOADS=never`, `UV_PYTHON_PREFERENCE=only-system` and run
+Use the Task tasks (`task data:test`, `data:typecheck`, `data:validate`, `data:profile`, `data:eval`,
+`data:build` (agents: `task --yes data:build`), `data:seed`). They set `PYTHONUTF8=1`, `UV_PYTHON_DOWNLOADS=never`, `UV_PYTHON_PREFERENCE=only-system` and run
 uv through `mise exec`. Run the same thing by hand from `data/` (PowerShell: set the variables with `$env:`):
 
 ```
@@ -18,19 +18,30 @@ mise exec -- ruff check . ; mise exec -- ruff format --check .
 mise exec -- uv run --locked python -m anc_data <fetch|profile|build|eval|validate> [--help]
 ```
 
-- `fetch`: downloads the inputs in `config/sources.yaml` into `$ANC_DATA_CACHE/abo/` (SHA-256 pinned, https only).
+- `fetch [--abo-only]`: downloads the inputs in `config/sources.yaml` into `$ANC_DATA_CACHE/abo/` and the
+  OPUS-MT zip into `$ANC_DATA_CACHE/models/<dir>/` (SHA-256 pinned, https only), then converts the model to
+  CTranslate2 int8 and deletes the zip and the `.npz`. A converted model is never downloaded again.
 - `profile`: writes `eval/abo-profile.md` (committed, generated). `config/categories.yaml` is finalized from it.
-- `build --translator fake --out out/<name>`: the whole pipeline without MT (select, clean, price, assemble,
-  validate). Fake output is refused for `data/seed`. `--translator mt` and `eval` are added in 1.2 T4.
+- `build [--translator mt|fake] [--out DIR] [--intra-threads N] [--run-stats FILE]`: select, clean, price,
+  translate (default `mt`; cached per segment), assemble, validate into `data/seed`. `--translator fake` needs
+  `--out` (fake output is refused for `data/seed`).
+- `eval [--translator mt|fake] [--out-dir DIR] [--seed-dir DIR]`: MT evaluation against native `tr_TR`
+  (ADR-0011) into `eval/mt/report.md` + `metrics.json`. Exits non-zero below 100 name pairs (owner decision)
+  or when the smoke floor fails. Never in CI.
 - `validate [--seed-dir DIR] [--no-notice]`: JSON Schema (Draft 2020-12 with format checks), invariants, slugs,
-  counts, file hygiene, manifest checksum and `NOTICE.md`.
+  counts, file hygiene, manifest checksum and MT outcome counts, and `NOTICE.md`.
 
 ## Paths and cache
 
-- `ANC_DATA_CACHE` (read only in `cli.py`; default `data/cache`, gitignored) holds downloads and later the
-  model and translation cache. Worktree agents point it at the main checkout's `data/cache` so nothing downloads
-  twice. Intermediate outputs go to `data/out/` (gitignored). Never commit downloads or model files.
-- Committed outputs: `eval/abo-profile.md` (T3), `seed/*` and `eval/mt/*` (T4).
+- `ANC_DATA_CACHE` (read only in `cli.py`; default `data/cache`, gitignored) holds `abo/` (downloads),
+  `models/opus-mt-tc-big-en-tr/` (`ct2-int8/`, `source.spm`, `target.spm`, `model.json`) and `mt/tm.sqlite3`
+  (the translation cache). Worktree agents point it at the main checkout's `data/cache` so nothing downloads
+  or translates twice. Intermediate outputs go to `data/out/` (gitignored). Never commit downloads, model
+  files or the translation cache.
+- Committed outputs: `eval/abo-profile.md`, `seed/catalog.v1.json`, `seed/manifest.json`, `seed/NOTICE.md`
+  (hand-written), `eval/mt/report.md`, `eval/mt/metrics.json`, `eval/mt/run-stats.json`. A warm rebuild
+  (`task --yes data:build` with the cache) must leave `git status` clean; `run-stats.json` is rewritten only
+  by a run with cache misses.
 
 ## Interpreter
 
@@ -73,4 +84,16 @@ pyright relies on); do not switch to a setuptools editable finder or set `tool.u
 - **`slugs.py` is a port of commerce's `Slugger`**
   (`services/commerce/src/main/java/com/ainativecommerce/commerce/catalog/internal/Slugger.java`). Change both
   together and copy new golden cases from `SluggerTest` into `tests/test_slugs.py`.
-- **No LLM calls** (Phase 1). MT is local (OPUS-MT on CTranslate2, ADR-0009, T4).
+- **No LLM calls** (Phase 1). MT is local (OPUS-MT on CTranslate2, ADR-0009). No torch or transformers.
+- **MT boundaries.** Only `mt/ct2_adapter.py` imports `ctranslate2` or `sentencepiece` (lazily, inside its
+  functions), so everything else, including every test, runs without the model (tested by an import scan).
+  Tests use the stubs in `tests/mt_stubs.py` (an `Engine` stub and a `translate_batch` stub).
+- **Translation cache.** Keyed by `model.describe()["fingerprint"]` (zip SHA-256, `ctranslate2` and
+  `sentencepiece` versions, compute type, decoding, retry and QA settings, and `translate.PIPELINE_VERSION`)
+  plus the SHA-256 of the segment; the value is the post-retry text, its outcome (`ok`, `retried`, `flagged`,
+  `fallback_en`) and the first-pass QA flags. **Bump `PIPELINE_VERSION`** when code that shapes a cached
+  result changes (QA rules, outcome resolution, source normalization, detokenization), otherwise stale
+  results are reused. `intra_threads` is machine-specific and never part of the fingerprint.
+- **Eval determinism.** `report.md` and `metrics.json` hold fixed two-decimal strings and no time or host
+  facts; the bootstrap uses sacrebleu's default seed (never set `SACREBLEU_SEED`). Run facts go to
+  `run-stats.json` only.

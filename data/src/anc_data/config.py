@@ -11,6 +11,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,7 @@ import yaml
 SOURCES_FILE = "sources.yaml"
 CATEGORIES_FILE = "categories.yaml"
 GLOSSARY_FILE = "glossary.tr.yaml"
+MT_FILE = "mt.yaml"
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _FILE_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
@@ -75,11 +77,27 @@ class SourceFile:
 
 
 @dataclass(frozen=True)
+class ModelSource:
+    """The OPUS-MT zip (ADR-0009) and the cache directory it is converted into."""
+
+    file: SourceFile
+    dir: str
+
+    def model_dir(self, cache_dir: Path) -> Path:
+        return cache_dir / MODELS_DIR / self.dir
+
+
+MODELS_DIR = "models"
+
+
+@dataclass(frozen=True)
 class Sources:
     listings: tuple[SourceFile, ...]
     images: SourceFile
     image_url_base: str
     abo_dir: str = "abo"
+    # Absent in test workspaces that never translate with the model.
+    model: ModelSource | None = None
 
     def all_files(self) -> tuple[SourceFile, ...]:
         return (*self.listings, self.images)
@@ -122,7 +140,17 @@ def load_sources(path: Path) -> Sources:
     base = _str(abo.get("image_url_base"), f"{path}: abo.image_url_base")
     if not base.startswith("https://") or not base.endswith("/"):
         raise ConfigError(f"{path}: abo.image_url_base must be an https URL ending in '/'")
-    return Sources(listings, images, base)
+    model: ModelSource | None = None
+    if "models" in raw:
+        models = _mapping(raw.get("models"), f"{path}: models")
+        opus = _mapping(models.get("opus_mt"), f"{path}: models.opus_mt")
+        model_dir = _str(opus.get("dir"), f"{path}: models.opus_mt.dir")
+        if not _FILE_NAME.match(model_dir):
+            raise ConfigError(f"{path}: models.opus_mt.dir {model_dir!r} is not a plain name")
+        model = ModelSource(
+            _source_file(opus.get("file"), f"{path}: models.opus_mt.file"), model_dir
+        )
+    return Sources(listings, images, base, model=model)
 
 
 # --- categories.yaml ------------------------------------------------------------------------------
@@ -396,11 +424,149 @@ def load_glossary(path: Path) -> Glossary:
     return parse_glossary(_load_yaml(path), str(path))
 
 
+# --- mt.yaml --------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Decoding:
+    """CTranslate2 ``translate_batch`` options (the retry overrides some of them)."""
+
+    beam_size: int
+    max_decoding_length: int
+    max_batch_size: int
+    repetition_penalty: Fraction = Fraction(1)
+    no_repeat_ngram_size: int = 0
+
+    def as_json(self) -> dict[str, Any]:
+        return {
+            "beamSize": self.beam_size,
+            "maxDecodingLength": self.max_decoding_length,
+            "maxBatchSize": self.max_batch_size,
+            "repetitionPenalty": _fraction_text(self.repetition_penalty),
+            "noRepeatNgramSize": self.no_repeat_ngram_size,
+        }
+
+
+@dataclass(frozen=True)
+class QaSettings:
+    min_chars: int
+    ratio_min: Fraction
+    ratio_max: Fraction
+    repeat_ngram: int
+    repeat_times: int
+    untranslated_min_words: int
+
+    def as_json(self) -> dict[str, Any]:
+        return {
+            "minChars": self.min_chars,
+            "lengthRatio": [_fraction_text(self.ratio_min), _fraction_text(self.ratio_max)],
+            "repeatNgram": self.repeat_ngram,
+            "repeatTimes": self.repeat_times,
+            "untranslatedMinWords": self.untranslated_min_words,
+        }
+
+
+@dataclass(frozen=True)
+class MtSettings:
+    compute_type: str
+    intra_threads: int  # machine-specific; never part of the fingerprint
+    chunk_size: int
+    decoding: Decoding
+    retry: Decoding
+    qa: QaSettings
+
+    def fingerprint_json(self) -> dict[str, Any]:
+        """Settings that change the translations (so they key the cache); not ``intra_threads``."""
+        return {
+            "computeType": self.compute_type,
+            "decoding": self.decoding.as_json(),
+            "retry": self.retry.as_json(),
+            "qa": self.qa.as_json(),
+        }
+
+
+def _fraction_text(value: Fraction) -> str:
+    """Exact decimal text of a config fraction (``Fraction("1.2")`` -> ``"1.2"``)."""
+    return format(Decimal(value.numerator) / Decimal(value.denominator), "f")
+
+
+_DECIMAL_TEXT = re.compile(r"^[0-9]+(?:\.[0-9]+)?$")
+
+
+def _fraction(value: Any, where: str) -> Fraction:
+    """A decimal number written as a quoted string or a YAML number, kept exact."""
+    text = value if isinstance(value, str) else str(value)
+    if isinstance(value, bool) or not _DECIMAL_TEXT.match(text):
+        raise ConfigError(f"{where}: expected a non-negative decimal number")
+    return Fraction(text)
+
+
+COMPUTE_TYPES = frozenset({"int8", "int8_float32", "int16", "float32"})
+
+
+def parse_mt(raw_doc: Any, where: str = "mt") -> MtSettings:
+    doc = _mapping(raw_doc, where)
+    runtime = _mapping(doc.get("runtime"), f"{where}: runtime")
+    compute_type = _str(runtime.get("compute_type"), f"{where}: runtime.compute_type")
+    if compute_type not in COMPUTE_TYPES:
+        raise ConfigError(f"{where}: runtime.compute_type {compute_type!r} is not a CPU type")
+    dec = _mapping(doc.get("decoding"), f"{where}: decoding")
+    decoding = Decoding(
+        beam_size=_int(dec.get("beam_size"), f"{where}: decoding.beam_size", 1),
+        max_decoding_length=_int(
+            dec.get("max_decoding_length"), f"{where}: decoding.max_decoding_length", 1
+        ),
+        max_batch_size=_int(dec.get("max_batch_size"), f"{where}: decoding.max_batch_size", 1),
+    )
+    ret = _mapping(doc.get("retry"), f"{where}: retry")
+    retry = Decoding(
+        beam_size=_int(ret.get("beam_size"), f"{where}: retry.beam_size", 1),
+        max_decoding_length=decoding.max_decoding_length,
+        max_batch_size=decoding.max_batch_size,
+        repetition_penalty=_fraction(
+            ret.get("repetition_penalty", "1"), f"{where}: retry.repetition_penalty"
+        ),
+        no_repeat_ngram_size=_int(
+            ret.get("no_repeat_ngram_size", 0), f"{where}: retry.no_repeat_ngram_size"
+        ),
+    )
+    qa = _mapping(doc.get("qa"), f"{where}: qa")
+    ratio = _list(qa.get("length_ratio"), f"{where}: qa.length_ratio")
+    if len(ratio) != 2:
+        raise ConfigError(f"{where}: qa.length_ratio is a [min, max] pair")
+    ratio_min = _fraction(ratio[0], f"{where}: qa.length_ratio[0]")
+    ratio_max = _fraction(ratio[1], f"{where}: qa.length_ratio[1]")
+    if not 0 < ratio_min < ratio_max:
+        raise ConfigError(f"{where}: qa.length_ratio needs 0 < min < max")
+    return MtSettings(
+        compute_type=compute_type,
+        intra_threads=_int(runtime.get("intra_threads", 0), f"{where}: runtime.intra_threads"),
+        chunk_size=_int(runtime.get("chunk_size"), f"{where}: runtime.chunk_size", 1),
+        decoding=decoding,
+        retry=retry,
+        qa=QaSettings(
+            min_chars=_int(qa.get("min_chars"), f"{where}: qa.min_chars", 1),
+            ratio_min=ratio_min,
+            ratio_max=ratio_max,
+            repeat_ngram=_int(qa.get("repeat_ngram"), f"{where}: qa.repeat_ngram", 1),
+            repeat_times=_int(qa.get("repeat_times"), f"{where}: qa.repeat_times", 2),
+            untranslated_min_words=_int(
+                qa.get("untranslated_min_words"), f"{where}: qa.untranslated_min_words", 1
+            ),
+        ),
+    )
+
+
+def load_mt(path: Path) -> MtSettings:
+    return parse_mt(_load_yaml(path), str(path))
+
+
 @dataclass(frozen=True)
 class Config:
     sources: Sources
     categories: Categories
     glossary: Glossary
+    mt: MtSettings
 
 
 def load_config(config_dir: Path) -> Config:
@@ -408,4 +574,5 @@ def load_config(config_dir: Path) -> Config:
         load_sources(config_dir / SOURCES_FILE),
         load_categories(config_dir / CATEGORIES_FILE),
         load_glossary(config_dir / GLOSSARY_FILE),
+        load_mt(config_dir / MT_FILE),
     )

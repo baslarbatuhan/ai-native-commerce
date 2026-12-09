@@ -4,7 +4,10 @@
 - Output bytes: ``json.dumps(ensure_ascii=False, indent=2) + "\\n"`` encoded as UTF-8 and written as
   bytes (no newline translation on Windows). Two builds from the same inputs give identical bytes
   whatever ``PYTHONHASHSEED`` is: nothing iterates a set or relies on input order.
-- The manifest holds cache-independent facts only (no timestamps, durations or memory figures).
+- The manifest holds cache-independent facts only (no timestamps, durations or memory figures): the
+  translator block (model, versions, settings, fingerprint) and the QA outcome counts, which a warm
+  build derives from the cached outcomes.
+- Product names are translated without a leading brand (``mt.brand``), which is put back verbatim.
 """
 
 from __future__ import annotations
@@ -13,16 +16,16 @@ import hashlib
 import json
 import os
 import platform
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from anc_data import attributes, pricing, segment
-from anc_data.clean import clean_text
 from anc_data.config import Categories, Glossary, SourceFile
+from anc_data.mt import brand, qa, translate
 from anc_data.select import Candidate, SelectionResult
-from anc_data.translator import Translator
 
 CATALOG_FILE = "catalog.v1.json"
 MANIFEST_FILE = "manifest.json"
@@ -55,18 +58,31 @@ def sha256_bytes(data: bytes) -> str:
 
 @dataclass
 class Translations:
-    """English segment -> Turkish, and how many fell back to English (empty after cleaning)."""
+    """English segment -> Turkish, product names -> Turkish names, and the QA facts.
+
+    ``outcomes`` counts every unique segment by outcome (``ok``, ``retried``, ``flagged``,
+    ``fallback_en``; derived from the cache on a warm build), ``flags`` the first-pass QA flags.
+    """
 
     texts: dict[str, str]
-    fallback_en: int
+    names: dict[tuple[str, str | None], str]
+    outcomes: dict[str, int]
+    flags: dict[str, int]
+    brand_prefixed_names: int
 
     def get(self, english: str) -> str:
         return self.texts[english]
 
+    def name(self, english: str, brand: str | None) -> str:
+        return self.names[(english, brand)]
 
-def _text_segments(candidate: Candidate) -> Iterable[str]:
+    @property
+    def fallback_en(self) -> int:
+        return self.outcomes.get(translate.FALLBACK_EN, 0)
+
+
+def _body_segments(candidate: Candidate) -> Iterable[str]:
     listing = candidate.listing
-    yield listing.name
     yield from listing.highlights
     if listing.description is not None:
         for body, _ in segment.split(listing.description):
@@ -74,11 +90,34 @@ def _text_segments(candidate: Candidate) -> Iterable[str]:
                 yield body
 
 
+def translate_names(
+    names: Iterable[tuple[str, str | None]], results: Mapping[str, translate.Translated]
+) -> dict[tuple[str, str | None], str]:
+    """Turkish names: a leading brand is kept verbatim and only the rest is translated."""
+    out: dict[tuple[str, str | None], str] = {}
+    for name, brand_value in names:
+        parts = brand.split_name(name, brand_value)
+        out[(name, brand_value)] = (
+            parts.join(results[parts.remainder].tr) if parts.remainder else name
+        )
+    return out
+
+
+def name_segments(names: Iterable[tuple[str, str | None]]) -> set[str]:
+    return {r for n, b in names if (r := brand.split_name(n, b).remainder)}
+
+
 def translate_all(
-    items: Sequence[Candidate], translator: Translator, glossary: Glossary
+    items: Sequence[Candidate], translator: translate.SegmentTranslator, glossary: Glossary
 ) -> Translations:
-    """Translate every unique segment once, in sorted order (stable batches, cache-friendly)."""
-    unique = {s for c in items for s in _text_segments(c)}
+    """Translate every unique segment once (names without their brand prefix, bullets,
+    description sentences, attribute values); QA, retry and the English fallback happen in the
+    translator."""
+    names = sorted(
+        {(c.listing.name, c.listing.brand) for c in items}, key=lambda nb: (nb[0], nb[1] or "")
+    )
+    unique = name_segments(names)
+    unique.update(s for c in items for s in _body_segments(c))
     unique.update(attributes.mt_segments((c.listing.attributes for c in items), glossary))
     ordered = sorted(unique)
     outputs = translator.translate(ordered)
@@ -87,17 +126,16 @@ def translate_all(
             f"translator {translator.name} returned {len(outputs)} outputs "
             f"for {len(ordered)} inputs"
         )
-    texts: dict[str, str] = {}
-    fallback = 0
-    for english, raw in zip(ordered, outputs, strict=True):
-        # MT output goes through the full clean (never a case change); nothing left -> the English
-        # text.
-        cleaned = clean_text(raw)
-        if cleaned is None:
-            fallback += 1
-            cleaned = english
-        texts[english] = cleaned
-    return Translations(texts, fallback)
+    results = dict(zip(ordered, outputs, strict=True))
+    outcomes = Counter(r.outcome for r in outputs)
+    flags = Counter(f for r in outputs for f in r.flags)
+    return Translations(
+        texts={english: r.tr for english, r in results.items()},
+        names=translate_names(names, results),
+        outcomes={o: outcomes.get(o, 0) for o in translate.OUTCOMES},
+        flags={f: flags.get(f, 0) for f in qa.ALL_FLAGS},
+        brand_prefixed_names=sum(1 for n, b in names if brand.split_name(n, b).prefix),
+    )
 
 
 def _translate_description(description: str, translations: Translations) -> str:
@@ -143,7 +181,7 @@ def product_entry(
         "sku": listing.sku,
         "categoryKey": candidate.category_key,
         "status": STATUS,
-        "name": {"en": listing.name, "tr": translations.get(listing.name)},
+        "name": {"en": listing.name, "tr": translations.name(listing.name, listing.brand)},
     }
     if listing.description is not None:
         product["description"] = {
@@ -220,7 +258,9 @@ def build_manifest(
         },
         "translation": {
             "segments": len(translations.texts),
-            "fallbackEn": translations.fallback_en,
+            "outcomes": dict(translations.outcomes),
+            "firstPassFlags": dict(translations.flags),
+            "brandPrefixedNames": translations.brand_prefixed_names,
         },
         "catalog": {"file": CATALOG_FILE, "sha256": sha256_bytes(catalog_bytes)},
     }

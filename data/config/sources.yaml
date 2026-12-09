@@ -24,4 +24,12 @@ abo:
     - {name: listings_f.json.gz, url: https://amazon-berkeley-objects.s3.amazonaws.com/listings/metadata/listings_f.json.gz, sha256: 0ef3dd735b0542d017c45d7feb939eeeb01d4d1b37398d17b031fd84d8f5bb1b}
   images:
     {name: images.csv.gz, url: https://amazon-berkeley-objects.s3.amazonaws.com/images/metadata/images.csv.gz, sha256: 915263ef354d7a5d3503e899e610082f510c0011cccd5b4dc4f4c5efa86ef539}
-# The OPUS-MT model zip (URL + SHA-256) is added in 1.2 T4 (ADR-0009).
+# Local EN->TR MT model (ADR-0009): the official OPUS-MT (Tatoeba-Challenge) release behind
+# Helsinki-NLP/opus-mt-tc-big-en-tr, CC BY 4.0. 872,258,196 bytes; no checksum is published, so the
+# SHA-256 was pinned at the first download (2026-12-10), when the file's MD5 matched the server's
+# ETag (bd117a94af735a6503d9e16374b23df6). `fetch` converts it to CTranslate2 int8 under
+# $ANC_DATA_CACHE/models/<dir>/ and then deletes the zip.
+models:
+  opus_mt:
+    dir: opus-mt-tc-big-en-tr
+    file: {name: opus-mt-tc-big-en-tr.zip, url: https://object.pouta.csc.fi/Tatoeba-MT-models/eng-tur/opusTCv20210807+bt_transformer-big_2022-02-25.zip, sha256: cfa3273c4077870dcaafc97f244f740cc58d7bf5501b83be98b4d91cd1a7d1cb}

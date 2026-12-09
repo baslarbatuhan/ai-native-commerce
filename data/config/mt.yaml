@@ -1,0 +1,29 @@
+# Local EN->TR machine translation (ADR-0009): OPUS-MT opus-mt-tc-big-en-tr on CTranslate2.
+# Everything here except `runtime` is part of the model fingerprint that keys the translation cache
+# ($ANC_DATA_CACHE/mt/tm.sqlite3), so changing it re-translates everything on the next build.
+runtime:
+  compute_type: int8
+  # 0 = CTranslate2's default (its docs: 4 OpenMP threads). Machine-specific: override with
+  # `--intra-threads N` on build/eval. Recorded in eval/mt/run-stats.json, not in the fingerprint.
+  intra_threads: 0
+  # Segments translated (and written to the cache) per chunk: a crash loses at most one chunk.
+  chunk_size: 512
+decoding:
+  beam_size: 4
+  max_decoding_length: 256
+  max_batch_size: 32
+# A segment flagged by QA is translated once more with these options (the rest from `decoding`).
+retry:
+  beam_size: 5
+  repetition_penalty: 1.2
+  no_repeat_ngram_size: 3
+qa:
+  # Length ratio, repetition, untranslated and digit checks apply to segments of at least this many
+  # characters; `empty` applies to every segment.
+  min_chars: 20
+  length_ratio: ["0.6", "2.0"]
+  # A word n-gram repeated this many times in the output (and not in the source) is a loop.
+  repeat_ngram: 3
+  repeat_times: 3
+  # Output equal to the input counts as untranslated when the input has this many alphabetic words.
+  untranslated_min_words: 3

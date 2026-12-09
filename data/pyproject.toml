@@ -15,6 +15,17 @@ dependencies = [
 dev = [
     "pytest>=9.2.0",
 ]
+# Local EN->TR MT (ADR-0009): CTranslate2 int8 + SentencePiece. No torch, no transformers.
+# The OPUS-MT converter only needs numpy and PyYAML (already a default dependency).
+mt = [
+    "ctranslate2==4.9.2",
+    "sentencepiece==0.2.3",
+    "numpy>=2.3",
+]
+# MT evaluation (ADR-0011).
+eval = [
+    "sacrebleu==2.6.0",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]

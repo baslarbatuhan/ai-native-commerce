@@ -9,7 +9,7 @@
   category per slug (a category may reuse a slug across its own two locales), and no collision with
   the commerce fixtures that share the IT database;
 - counts per root and in total; file size, UTF-8, LF only, trailing newline; manifest checksum;
-  NOTICE.
+  the manifest's MT outcome counts (``ok + retried + flagged + fallback_en == segments``); NOTICE.
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ from jsonschema import Draft202012Validator
 from anc_data import pricing, slugs
 from anc_data.assemble import CATALOG_FILE, MANIFEST_FILE, NOTICE_FILE
 from anc_data.config import Validation
+from anc_data.mt.translate import OUTCOMES
 
 LICENCE_MARKER = "CC BY 4.0"
 MAX_ERRORS_PER_KIND = 20
@@ -239,4 +240,29 @@ def _manifest_errors(manifest_path: Path, data: bytes, document: Any) -> list[st
             or counts.get("categories") != len(document.get("categories", []))
         ):
             errors.append(f"{MANIFEST_FILE}: counts do not match {CATALOG_FILE}")
+        errors += translation_errors(manifest.get("translation"))
+    return errors
+
+
+def translation_errors(block: Any) -> list[str]:
+    """The manifest's MT outcome counts: every outcome present, non-negative, summing to the
+    number of unique segments (``ok + retried + flagged + fallback_en == segments``)."""
+    where = f"{MANIFEST_FILE}: translation"
+    if not isinstance(block, dict):
+        return [f"{where} is missing"]
+    segments = block.get("segments")
+    outcomes = block.get("outcomes")
+    if not isinstance(segments, int) or isinstance(segments, bool) or segments < 0:
+        return [f"{where}.segments must be a non-negative integer"]
+    if not isinstance(outcomes, dict) or sorted(outcomes) != sorted(OUTCOMES):
+        return [f"{where}.outcomes must have exactly {', '.join(OUTCOMES)}"]
+    errors: list[str] = []
+    for name in OUTCOMES:
+        value = outcomes[name]
+        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+            errors.append(f"{where}.outcomes.{name} must be a non-negative integer")
+    if not errors and sum(outcomes.values()) != segments:
+        errors.append(
+            f"{where}: outcomes sum to {sum(outcomes.values())}, expected {segments} segments"
+        )
     return errors
