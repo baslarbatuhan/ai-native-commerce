@@ -126,4 +126,52 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  data:
+    name: Data pipeline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      MISE_ENABLE_TOOLS: python,uv,task,node,npm:pyright
+    # Tests, type check and seed validation only. CI never downloads ABO or the MT model and never runs
+    # data:build / data:eval (ADR-0010): the seed and the MT report are committed.
+    steps:
+      - uses: actions/checkout@v7
+
+      # Every step below is guarded, so this job is a no-op until data/ exists (increment 1.2, T3).
+      - name: Skip notice
+        if: hashFiles('data/pyproject.toml') == ''
+        run: echo "::notice::data/pyproject.toml does not exist yet; nothing to test."
+
+      - uses: jdx/mise-action@v5
+        if: hashFiles('data/pyproject.toml') != ''
+        with:
+          install: true
+          cache: true
+          cache_key_prefix: mise-data
+
+      - name: Cache uv
+        if: hashFiles('data/pyproject.toml') != ''
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/uv
+          key: uv-${{ runner.os }}-${{ hashFiles('data/uv.lock') }}
+          restore-keys: uv-${{ runner.os }}-
+
+      - name: Test
+        if: hashFiles('data/pyproject.toml') != ''
+        run: task data:test
+
+      - name: Type check (pyright)
+        if: hashFiles('data/pyproject.toml') != ''
+        run: task data:typecheck
+
+      - name: Validate the committed seed
+        if: hashFiles('data/pyproject.toml') != '' && hashFiles('data/seed/catalog.v1.json') != ''
+        run: task data:validate
+
+      # Keeps the uv cache small: drops wheels that are cheap to download again, keeps built ones.
+      - name: Prune uv cache
+        if: hashFiles('data/pyproject.toml') != ''
+        run: mise exec -- uv cache prune --ci
+
   # Service jobs (ai, storefront, images) are added by the increments that create them.

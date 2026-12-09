@@ -8,6 +8,9 @@ vars:
   # Pinned with the contract toolchain (ADR-0008); `.claude/settings.json` allows exactly this command.
   REDOCLY: npx --yes @redocly/cli@2.89.0
   COMMERCE_DIR: services/commerce
+  DATA_DIR: data
+  # Must equal `python` in mise.toml and data/.python-version (bump all three together).
+  DATA_PYTHON: 3.14.11
 
 tasks:
   default:
@@ -60,9 +63,10 @@ tasks:
       - task: commerce:test
 
   test:repo:
-    desc: Run the repo-level tests (Claude Code hooks)
+    desc: Run the repo-level tests (Claude Code hooks, ADR index in docs/README.md)
     cmds:
-      - python .claude/hooks/test_guard.py
+      - mise exec -- python .claude/hooks/test_guard.py
+      - mise exec -- python scripts/check_adr_index.py
 
   # --- Contracts ---------------------------------------------------------------------------------
 
@@ -108,3 +112,104 @@ tasks:
         platforms: [windows]
       - cmd: mise exec -- ./mvnw {{.ARGS}}
         platforms: [linux, darwin]
+
+  # --- Data pipeline (Python + uv, data/; ADR-0009..0011) ----------------------------------------
+  # uv always runs through `mise exec`, which puts mise's Python first on PATH, and the env below lets uv use
+  # only that interpreter: no managed-Python downloads, no uv-managed interpreters. `data/.python-version`
+  # pins the exact version, so a stray global Python (e.g. 3.14.7) is never picked; data:python-check asserts it.
+  # PYTHONUTF8 keeps cp1254/cp437 consoles from failing on Turkish text. Every data:* task fails with a
+  # precondition message until data/pyproject.toml exists (increment 1.2, T3).
+  # Set ANC_DATA_CACHE to share one download/model/translation cache between worktrees.
+
+  data:sync:
+    internal: true
+    env: &data-env
+      PYTHONUTF8: '1'
+      UV_PYTHON_DOWNLOADS: never
+      UV_PYTHON_PREFERENCE: only-system
+    preconditions: &data-exists
+      - sh: test -f "{{.ROOT_DIR}}/{{.DATA_DIR}}/pyproject.toml"
+        msg: '{{.DATA_DIR}}/pyproject.toml does not exist yet (the data project is created in increment 1.2, T3)'
+    cmds:
+      - mise exec -- uv sync --project {{.DATA_DIR}} --locked --all-groups
+      - task: data:python-check
+        vars: { SYNC: --no-sync }
+
+  data:python-check:
+    internal: true
+    env: *data-env
+    cmds:
+      - >-
+        mise exec -- uv run --project {{.DATA_DIR}} --locked {{.SYNC}} python -c
+        "import platform, sys; v = platform.python_version();
+        sys.exit(None if v == '{{.DATA_PYTHON}}' else '{{.DATA_DIR}}/.venv runs Python ' + v + ', expected {{.DATA_PYTHON}}')"
+
+  data:test:
+    desc: Run the data pipeline tests (pytest; never touches the network or the model)
+    dir: '{{.DATA_DIR}}'
+    env: *data-env
+    preconditions: *data-exists
+    cmds:
+      - task: data:sync
+      - mise exec -- uv run --locked --no-sync pytest -q
+
+  data:typecheck:
+    desc: Type-check data/src and data/tests with pyright (pyrightconfig.json)
+    env: *data-env
+    preconditions: *data-exists
+    cmds:
+      - task: data:sync
+      - mise exec -- pyright
+
+  data:validate:
+    desc: Validate the committed seed (JSON Schema, invariants, category slugs, manifest checksum)
+    env: *data-env
+    preconditions: *data-exists
+    cmds:
+      # Default dependency groups only (no MT model packages); `uv run` syncs them without removing others.
+      - task: data:python-check
+      - mise exec -- uv run --project {{.DATA_DIR}} --locked --no-sync python -m anc_data validate
+
+  data:profile:
+    desc: Profile the ABO listings (product types, languages, tr_TR pairing) into data/eval/abo-profile.md
+    env: *data-env
+    preconditions: *data-exists
+    cmds:
+      - task: data:sync
+      - mise exec -- uv run --project {{.DATA_DIR}} --locked --no-sync python -m anc_data profile
+
+  data:eval:
+    desc: Evaluate the MT output against ABO's native tr_TR text (data/eval/mt/)
+    env: *data-env
+    preconditions: *data-exists
+    cmds:
+      - task: data:sync
+      - mise exec -- uv run --project {{.DATA_DIR}} --locked --no-sync python -m anc_data eval
+
+  data:build:
+    desc: 'Rebuild the seed from scratch: fetch, build, eval (prompts first; agents run `task --yes data:build`)'
+    prompt: >-
+      Full rebuild: first run downloads ~0.96 GB (ABO 89 MB, OPUS-MT 872 MB) into ANC_DATA_CACHE and
+      translates for ~0.5-1.5 h on CPU. Continue?
+    env: *data-env
+    preconditions: *data-exists
+    cmds:
+      - task: data:sync
+      - mise exec -- uv run --project {{.DATA_DIR}} --locked --no-sync python -m anc_data fetch
+      - mise exec -- uv run --project {{.DATA_DIR}} --locked --no-sync python -m anc_data build
+      - mise exec -- uv run --project {{.DATA_DIR}} --locked --no-sync python -m anc_data eval
+
+  data:seed:
+    desc: Validate the committed seed and import it through commerce in the one-shot seed profile (needs `task dev`)
+    env: *data-env
+    preconditions:
+      - sh: test -f "{{.ROOT_DIR}}/{{.DATA_DIR}}/pyproject.toml"
+        msg: '{{.DATA_DIR}}/pyproject.toml does not exist yet (the data project is created in increment 1.2, T3)'
+      - sh: test -f "{{.ROOT_DIR}}/{{.DATA_DIR}}/seed/catalog.v1.json"
+        msg: '{{.DATA_DIR}}/seed/catalog.v1.json does not exist yet (the seed is committed in increment 1.2, T4)'
+      - sh: test -f "{{.ROOT_DIR}}/{{.COMMERCE_DIR}}/src/main/resources/application-seed.yaml"
+        msg: '{{.COMMERCE_DIR}}/src/main/resources/application-seed.yaml does not exist yet (created in 1.2 T5)'
+    cmds:
+      - task: data:validate
+      - task: commerce:mvnw
+        vars: { ARGS: 'spring-boot:run -Dspring-boot.run.profiles=seed {{.CLI_ARGS}}' }

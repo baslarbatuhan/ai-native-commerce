@@ -1,0 +1,8 @@
+{
+  "include": ["data/src", "data/tests"],
+  "venvPath": "data",
+  "venv": ".venv",
+  "stubPath": "data/typings",
+  "pythonVersion": "3.14",
+  "typeCheckingMode": "standard"
+}

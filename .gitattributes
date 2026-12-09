@@ -28,3 +28,4 @@
 **/mvnw.cmd text eol=crlf
 **/pnpm-lock.yaml linguist-generated=true
 **/uv.lock linguist-generated=true
+data/seed/catalog.v1.json linguist-generated=true
