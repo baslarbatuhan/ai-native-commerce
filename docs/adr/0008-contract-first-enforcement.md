@@ -71,3 +71,8 @@ We choose **Option C**.
 ## Revisit when
 
 A contract drift reaches `main` despite the tests, or openapi-generator lists full OAS 3.1 support for `spring`.
+
+## Implementation notes
+
+- 2026-12-09 (increment 1.1): the validation helper reads `contracts/commerce.yaml` from the classpath copy that the
+  commerce build makes of `contracts/**`, not from a repo-root path. The decision itself is unchanged.

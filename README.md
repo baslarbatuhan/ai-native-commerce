@@ -6,8 +6,9 @@ shopping assistant → recommendations), Next.js storefront, Keycloak, Grafana o
 Terraform on AWS. The project is run like a small engineering org, with the work done by a team of Claude Code
 agents (architect, backend, AI, frontend, DevOps, QA) under a human product owner.
 
-> **Status:** Phase 0 (foundation). See [`SPEC.md`](SPEC.md) for scope and roadmap, and
-> [`docs/adr/`](docs/adr/) for decisions.
+> **Status:** Phase 1 (MVP) in progress. Increment 1.1 (catalog core) is done: the commerce service serves a
+> bilingual catalog API with a transactional outbox, contract tests and OpenTelemetry traces in Grafana.
+> See [`SPEC.md`](SPEC.md) for scope and roadmap, and [`docs/adr/`](docs/adr/) for decisions.
 
 ## Architecture (target)
 
@@ -22,8 +23,8 @@ Keycloak (OIDC) · OpenTelemetry → Grafana LGTM · kind (local) / k3s on AWS (
 
 | Phase | Scope |
 |---|---|
-| 0 | Repo, toolchain, agent team, dev stack, CI ← *current* |
-| 1 (MVP) | Catalog, TR/EN storefront, **hybrid search + eval**, Keycloak auth, cart, Stripe (test) checkout, local k8s + Grafana |
+| 0 | Repo, toolchain, agent team, dev stack, CI |
+| 1 (MVP) | Catalog ✅, TR/EN storefront, **hybrid search + eval**, Keycloak auth, cart, Stripe (test) checkout, local k8s + Grafana ← *current* |
 | 2 | AWS via Terraform (on-demand k3s demo, EKS proof), GitOps CD |
 | 3 | LangGraph shopping assistant with evals, guardrails and an LLM budget guard |
 | 4 | Recommendations |
@@ -41,14 +42,27 @@ task dev     # Postgres+pgvector :5432 · Keycloak :8180 · Grafana :3001
 task --list  # everything else
 ```
 
+### Commerce service
+
+```bash
+task commerce:run    # http://localhost:8080, imports a 24-product sample catalog (needs `task dev`)
+curl -s localhost:8080/api/v1/categories
+curl -s "localhost:8080/api/v1/products?sort=price_asc&size=5"
+task commerce:test   # unit + Testcontainers integration tests
+```
+
+The API contract is [`contracts/commerce.yaml`](contracts/commerce.yaml). Traces, logs and metrics are in Grafana at
+`localhost:3001`. The runbook [`docs/runbooks/commerce-local.md`](docs/runbooks/commerce-local.md) covers resets,
+the outbox, finding a trace and troubleshooting.
+
 ## Repository layout
 
 | Path | Contents |
 |---|---|
 | `apps/storefront` | Next.js storefront *(Phase 1)* |
-| `services/commerce` | Spring Boot modular monolith *(Phase 1)* |
+| `services/commerce` | Spring Boot 4 + Modulith service: catalog module, outbox, read API |
 | `services/ai` | FastAPI AI service *(Phase 1)* |
-| `contracts/` | OpenAPI contracts, written before implementation |
+| `contracts/` | OpenAPI and event/import JSON Schema contracts, written before implementation |
 | `data/` | Seed pipeline and eval sets |
 | `deploy/` | Docker Compose (dev), Helm charts |
 | `infra/terraform` | AWS infrastructure *(Phase 2)* |
