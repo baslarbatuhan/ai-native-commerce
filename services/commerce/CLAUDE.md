@@ -18,9 +18,11 @@ earlier on `PATH`. Run these from `services/commerce`:
 | Format | `mise exec -- cmd /c mvnw.cmd spotless:apply` | `mise exec -- ./mvnw spotless:apply` |
 | Compile diagnostics (no LSP) | `mise exec -- cmd /c mvnw.cmd -q compile` | `mise exec -- ./mvnw -q compile` |
 | Run (dev deps from `task dev`) | `mise exec -- cmd /c mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=dev` | same with `./mvnw` |
+| Seed the dev DB once (one-shot, exits) | `task data:seed` (validates `data/seed/`, then `spring-boot:run` with profile `seed`) | same |
 
-The Task wrappers (`task commerce:test`, `task commerce:run`, `task commerce:format`) do the same; see
-`task --list`. ITs need Docker (Testcontainers). Maven is pinned in `.mvn/wrapper/maven-wrapper.properties`
+The Task wrappers (`task commerce:test`, `task commerce:run`, `task commerce:format`, `task data:seed`) do the
+same; see `task --list`. Port 8080 may be taken: set `SERVER_PORT` (PowerShell `$env:SERVER_PORT=8082`).
+`-Dit.test=...` filters both failsafe executions (see Tests); an execution with no match is not a failure. ITs need Docker (Testcontainers). Maven is pinned in `.mvn/wrapper/maven-wrapper.properties`
 (with a SHA-256). `mvnw` must keep its executable bit in git (`git update-index --chmod=+x mvnw`).
 
 ## Contract first
@@ -46,12 +48,34 @@ stay green.
 | `shared` | Value types only: `Money` (with Jackson 3 (de)serializer), `LocalizedText`, `LocalizedTextList`, `UuidV7`. Shared module. |
 | `outbox` | API: `OutboxAppender`, `OutboxMessage`, `TraceParents`. `outbox.internal`: JDBC implementation. Shared module. |
 | `catalog` | API: `CatalogImport`, import commands (`CatalogImportBatch`, `CategoryImport`, `ProductImport`, ...), `ProductUpserted`. |
-| `catalog.internal` | Entities, repositories, `Slugger`, change detection (`ProductContent`), validator, `OutboxProjector`, import-file reader and `ImportFileLoader`. Read path: `CatalogQueries` (public, read-only) with public read models (`ProductListItem`, `ProductDetails`, `CategoryTreeNode`) and `ProductSort`/`ProductFilter`; entities and repositories stay package-private or unchanged. |
+| `catalog.internal` | Entities, repositories, `Slugger`, change detection (`ProductContent`), validator, `OutboxProjector`, import-file reader, `ImportFileLoader` and `ExitAfterImport` (one-shot seed mode). Read path: `CatalogQueries` (public, read-only) with public read models (`ProductListItem`, `ProductDetails`, `CategoryTreeNode`) and `ProductSort`/`ProductFilter`; entities and repositories stay package-private or unchanged. |
 | `catalog.web` | Controllers (`/api/v1/products`, `/api/v1/categories`), response DTOs, `ProblemDetailsAdvice` (RFC 9457 with the contract's problem types, `instance`, `traceId`) and `StrictParameterBinding` (strict `int`/`Integer`, `UUID` and sort editors). |
 
 Cross-module calls go through a module's API types or through events. Synchronous `@EventListener` is for
 work that must share the publisher's transaction (for example the outbox projection). Asynchronous
 `@ApplicationModuleListener` comes once the Event Publication Registry is introduced (1.7).
+
+**`Slugger` has a Python port** in `data/src/anc_data/slugs.py` (the seed validator checks category slugs with it,
+ADR-0010). Change both together and copy new golden cases from `SluggerTest` into `data/tests/test_slugs.py`.
+
+## Catalog import and seed mode (ADR-0004, ADR-0010)
+
+- `anc.catalog.import.location` (any Spring resource location; blank or unset = no import) makes
+  `ImportFileLoader` import that file at startup inside a `catalog.import` observation. An invalid file fails
+  startup and writes nothing; a re-import writes nothing.
+- `anc.catalog.import.exit-after-import=true` is the one-shot mode: `ExitAfterImport` listens for
+  `ApplicationReadyEvent` (published after every runner, so after the import's observation has stopped) and calls
+  `SpringApplication.exit(context)`, so `main` returns and the JVM exits 0. A failed import never reaches the ready
+  event (non-zero exit). The flag without a location fails startup while binding `CatalogProperties`
+  ("exit-after-import requires anc.catalog.import.location"), and the listener refuses to exit 0 unless the loader
+  reported a completed import. Do not close the context inside an `ApplicationRunner`.
+- Profile `seed` (`application-seed.yaml`, run by `task data:seed`): no web server,
+  `location=${ANC_SEED_LOCATION:file:../../data/seed/catalog.v1.json}` (relative to `services/commerce`, the
+  `spring-boot:run` working directory), `exit-after-import=true`, and `jdbc.includes=CONNECTION`. The seed import is
+  one trace; with every JDBC observation (~8 spans per product) it exceeds Tempo's per-trace limit and loses its
+  root span, while connection spans keep it at ~2 spans per product (~4,000 for the 2,000-product seed).
+- Profile `dev` imports nothing. The dev catalog is the ABO seed (`task data:seed` once against `task dev`); a DB
+  that still holds the 1.1 sample gets `task dev:reset` first.
 
 ## Persistence
 
@@ -104,7 +128,17 @@ off OTLP export.
 - REST: `MockMvcTester` + `ContractClient`, which validates every response against `contracts/commerce.yaml`
   (`ContractValidation`, OpenAPI 3.1 dialect). `OperationsCoverageIT` fails for an operation/status without a
   request, `ParameterViolationIT` for a constrained parameter without a violating case (ADR-0008).
-- Dev data: `application-dev.yaml` imports `catalog/sample-catalog.json` (DummyJSON-derived, MIT; regenerate rather
-  than hand-edit). `SampleCatalogIT` keeps the demo queries working.
+- Failsafe has two executions, each in its own JVM. `default` runs the shared-context ITs. `standalone-app` runs ITs
+  tagged `@Tag("standalone-app")` that call `SpringApplication.run` themselves (`ImportFileLoaderExitIT`): Modulith's
+  `ModuleEntryInterceptor` caches the first context's `ObservationRegistry` statically, so a self-started context
+  must never share a JVM with the cached test contexts. Such ITs own their Postgres container (a container bean is
+  stopped when the closed context destroys its beans) and pass `spring.datasource.*` as arguments. Both executions
+  write one merged `failsafe-summary.xml`, checked by the single `verify` goal; `maven-clean-plugin` deletes it at
+  `pre-integration-test` so no earlier build's results are merged in.
+- Fixtures: `catalog/sample-catalog.json` (the 1.1 dev sample, DummyJSON-derived, MIT; regenerate rather than
+  hand-edit; `SampleCatalogIT`) and `catalog/test-catalog.json`. `CommittedSeedImportIT` imports the committed seed
+  (failsafe system property `anc.seed.file`) twice and is skipped by an assumption while the file is missing. The
+  shared IT database holds all of these catalogs, so seed assertions are scoped to the seed's keys and SKUs.
+  Build `file:` locations with `Path.toUri()` (Windows-safe).
 - TDD where practical. Every new behaviour needs a unit test and at least one IT.
 - Before claiming done, run the full `verify` and paste the summary.
