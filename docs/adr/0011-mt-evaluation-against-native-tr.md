@@ -39,10 +39,13 @@ inconsistent**, so it is a noisy reference. The eval must be $0, CPU-only, repro
 - **Pairing:** a listing pair is an item with English text (`en_*`, preferring `en_US`) and native `tr_TR` text,
   either in the same record or across records joined by `item_id` (the T3 profile step reports which shape ABO
   uses; both are supported). Units: **names** (1:1) and **bullets** (aligned by index only when both sides have the
-  same count). Descriptions are excluded (rare, HTML, unaligned). Both sides go through the same cleaning as the
-  seed. Pairs whose TR side equals the EN side (untranslated references) are dropped and counted.
+  same count). Descriptions are excluded (rare, HTML, unaligned). Both sides go through the seed's cleaning
+  **without length caps**; a pair where either side would be truncated is dropped, never cut. Pairs whose TR side
+  equals the EN side (untranslated references) are dropped and counted.
 - **Sample:** seeded hash ranking (`sha256("anc-mt-eval-v1:" + item_id)`), up to 500 names and up to 1,500 bullets,
-  independent of the catalog selection.
+  independent of the catalog selection. The report shows the sample's product-type mix. **At least 100 name pairs**
+  are required; below that the report says "insufficient pairs", `eval` exits non-zero without applying the floor,
+  and the owner decides how to proceed.
 - **Metrics** (sacrebleu, signatures printed): corpus BLEU (13a), chrF, chrF++ (`word_order=2`), each with a
   1,000-sample bootstrap 95% CI, per unit. Context rows: an **identity baseline** (EN copied as the "translation":
   brand names and numbers give it a non-zero floor) and the model card's FLORES-101 scores.
@@ -51,7 +54,8 @@ inconsistent**, so it is a noisy reference. The eval must be $0, CPU-only, repro
 - **Smoke floor (the only gate, in `anc_data eval`, never in CI):** MT chrF on names must beat the identity
   baseline by **≥ 15 points**; otherwise `eval` exits non-zero and the seed is not committed.
 - **Report:** `data/eval/mt/report.md` (generated, committed) + `metrics.json`, with the caveat about the
-  reference, the signatures, and 30 random side-by-side examples (EN / MT / native TR) for a human spot-check.
+  reference, the signatures, and 30 random side-by-side examples (EN / MT / native TR) for a human spot-check. It
+  quotes ABO text, so its header carries the CC BY 4.0 attribution and links `data/seed/NOTICE.md`.
 
 ## Consequences
 

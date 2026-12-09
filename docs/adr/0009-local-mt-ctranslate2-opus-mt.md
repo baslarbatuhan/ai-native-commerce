@@ -57,13 +57,15 @@ original Marian release is `Tatoeba-MT-models/eng-tur/opusTCv20210807+bt_transfo
 
 ## Decision
 
-We choose **Option C**: `ct2-opus-mt-converter --quantization int8` on the official OPUS-MT zip, inference with
-`ctranslate2.Translator(compute_type="int8")` + `sentencepiece` (`source.spm` / `target.spm` from the same zip),
-beam size 4, `max_decoding_length` 256, inputs split into sentences. The zip URL and its SHA-256 are pinned in
+We choose **Option C**: CTranslate2's OPUS-MT converter with int8 quantization on the official OPUS-MT zip (called
+through its Python API, so no subprocess), inference with `ctranslate2.Translator(compute_type="int8")` +
+`sentencepiece` (`source.spm` / `target.spm` from the same zip), beam size 4, `max_decoding_length` 256, inputs
+split into sentences. Only one adapter module imports `ctranslate2`. The zip URL and its SHA-256 are pinned in
 `data/config/sources.yaml`; the converted model lives in the gitignored cache (`data/cache/models/`), and the
-zip and the extracted `.npz` are deleted after conversion. The model fingerprint (zip SHA-256 + converter version +
-compute type + decoding options) keys the translation cache and is recorded in `data/seed/manifest.json`.
-Dependencies sit in an optional `mt` dependency group, so `task data:seed` and CI never need the model.
+zip and the extracted `.npz` are deleted after conversion. The model fingerprint (zip SHA-256 + `ctranslate2` and
+`sentencepiece` versions + compute type + decoding and QA/retry settings) keys the translation cache, whose value
+is the post-retry output, and is recorded in `data/seed/manifest.json`. Dependencies sit in an optional `mt`
+dependency group, so `task data:seed` and CI never need the model.
 
 **Fallback** (if the converter fails on this zip): Option B with a throwaway environment
 (`uv run --no-project --with torch --with transformers --with ctranslate2`, PyTorch CPU index on Linux), recorded
@@ -74,8 +76,9 @@ as a deviation in the journal. Runtime stays CTranslate2.
 - Positive: $0, no torch anywhere in the repo; small, fast, low-RAM runtime that works on native Windows and Linux.
 - Negative / accepted trade-offs: 872 MB one-off download per rebuilding machine; our own conversion step to
   maintain; slight int8 quality loss; machine-dependent output (hence committed artifacts).
-- Follow-ups: 1.2 (T4) pins the zip SHA-256, converts, translates and records throughput/RAM in the manifest.
-  Phase 5 (bilingual description generation) revisits MT vs LLM post-editing under the budget guard.
+- Follow-ups: 1.2 (T4) pins the zip SHA-256, converts, translates and records throughput/RAM in
+  `data/eval/mt/run-stats.json` (kept out of the deterministic manifest). Phase 5 (bilingual description
+  generation) revisits MT vs LLM post-editing under the budget guard.
 
 ## Revisit when
 
@@ -84,7 +87,5 @@ systematic errors, or CTranslate2 stops publishing wheels for the pinned Python.
 
 ## Sources
 
-huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-tr (card, files) · github.com/Helsinki-NLP/Tatoeba-Challenge
-models/eng-tur · object.pouta.csc.fi Tatoeba-MT-models listing · pypi.org (ctranslate2 4.9.2, sentencepiece 0.2.3,
-torch 2.15.0) · opennmt.net/CTranslate2 (OPUS-MT guide, quantization, README benchmark) · CTranslate2
-`converters/opus_mt.py`, `converters/marian.py` · huggingface.co/facebook/nllb-200-distilled-600M
+HF model card + files · Tatoeba-Challenge `models/eng-tur` · `object.pouta.csc.fi` listing · PyPI (ctranslate2,
+sentencepiece, torch) · opennmt.net/CTranslate2 (OPUS-MT, quantization, benchmark) · CTranslate2 converters · NLLB card

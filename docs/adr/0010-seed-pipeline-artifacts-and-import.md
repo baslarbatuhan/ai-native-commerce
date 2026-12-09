@@ -41,20 +41,27 @@ idempotent, whole-batch-validated import behind `anc.catalog.import.location` (A
 **A + E.**
 
 - **Committed** (all derived from ABO, covered by `data/seed/NOTICE.md`): `data/seed/catalog.v1.json`,
-  `data/seed/manifest.json` (inputs and their SHA-256, model fingerprint, tool versions, selection seed, counts,
-  SHA-256 of the catalog file, MT throughput), `data/seed/NOTICE.md`; and the MT eval report in `data/eval/mt/`.
+  `data/seed/manifest.json` (cache-independent facts only: inputs and their SHA-256, model fingerprint, tool
+  versions, selection version, counts, QA outcome counts, SHA-256 of the catalog file), `data/seed/NOTICE.md`; and
+  the MT eval report in `data/eval/mt/`. Run facts (durations, throughput, peak memory) go to
+  `data/eval/mt/run-stats.json`, which is rewritten only by a run with cache misses and is outside the
+  determinism guarantee.
 - **Never committed** (gitignored cache, `ANC_DATA_CACHE`, default `data/cache/`): ABO listings and
   `images.csv.gz`, the OPUS-MT zip and the converted model, the translation cache (SQLite, keyed by model
   fingerprint + SHA-256 of the source segment), intermediate stage outputs (`data/out/`). Worktree agents point
   `ANC_DATA_CACHE` at the main checkout's cache to avoid re-downloading.
 - **Stages** (`python -m anc_data <cmd>`): `fetch` (download + SHA-256 check, cached) → `profile` → `build`
   (select + clean + price, pure and fast; then translate, cached per segment; then assemble + validate) → `eval`.
-  `validate` checks the committed file against the JSON Schema plus invariants and the manifest checksum.
+  `validate` checks the committed file against the JSON Schema plus invariants and the manifest checksum, and,
+  with a Python port of commerce's category slugger, that category slugs are unique and don't collide with the
+  commerce fixtures (`sample-catalog.json`, `test-catalog.json`) that share the IT database.
+- **Exit after import:** the context is closed only after the `catalog.import` observation has stopped (preferably
+  on `ApplicationReadyEvent`), so the JVM exits 0 on success and non-zero on a failed import.
 - **Tasks:** `task data:seed` = `data:validate` + the commerce one-shot import (no ABO/model download, no MT; needs
   `task dev`). `task data:build` = full rebuild (prompts first: ~1 GB download, ~1 h CPU). `task data:eval`,
   `task data:test`, `task data:typecheck`.
 - **Dev profile:** stops importing the 1.1 sample catalog (it stays as a test fixture), so dev data is the ABO
-  seed only. A DB that still holds the sample needs `task dev:reset` first (category slugs would collide).
+  seed only. A DB that still holds the sample gets `task dev:reset` first, so the dev catalog is the seed alone.
 - Pre-commit's large-file hook excludes exactly `data/seed/catalog.v1.json`; `validate` caps it at 12 MB.
   `.gitattributes` marks it `linguist-generated` so PR diffs collapse.
 
