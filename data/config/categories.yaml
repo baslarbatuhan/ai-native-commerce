@@ -1,0 +1,145 @@
+# Seed categories (plan 1.2, "Selection"), finalized from `python -m anc_data profile` (data/eval/abo-profile.md).
+#
+# - Roots and leaves get their position from the order here. Turkish names are hand-written and reviewed in the PR.
+# - Every product type maps to exactly one root, and to exactly one leaf when its root has leaves (the loader
+#   enforces both). Generic ABO types are deliberately left out because the profile samples showed mixed content:
+#   HOME and HOME_FURNITURE_AND_DECOR (fabric swatches, air conditioners), HEALTH_PERSONAL_CARE (detergents,
+#   supplements), FOOD_SERVICE_SUPPLY (commercial foil, gloves).
+# - Price bounds are quoted strings ending in 9.90 (parsed with Decimal; unquoted numbers are rejected).
+# - home-decor's TR name is "Dekorasyon", not "Ev Dekorasyonu": that slug belongs to the commerce sample catalog.
+# - 8th root: sports-outdoors, the first in the plan's preference order with >= 250 eligible items (profile).
+selection:
+  version: anc-select-v1
+  quota: 250
+  min_per_root: 200
+  excluded_product_types: [CELLULAR_PHONE_CASE]
+validation:
+  per_root: [200, 260]
+  total: [1600, 2100]
+  max_file_mb: 12
+roots:
+  - key: shoes
+    name: {en: Shoes, tr: Ayakkabı}
+    price: {min: "799.90", max: "4999.90"}
+    product_types: [SHOES, TECHNICAL_SPORT_SHOE, BOOT, SANDAL]
+    leaves:
+      - key: shoes-sneakers
+        name: {en: Shoes & Sneakers, tr: Ayakkabı ve Spor Ayakkabı}
+        product_types: [SHOES, TECHNICAL_SPORT_SHOE]
+      - key: boots
+        name: {en: Boots, tr: Botlar}
+        product_types: [BOOT]
+      - key: sandals
+        name: {en: Sandals, tr: Sandaletler}
+        product_types: [SANDAL]
+
+  - key: furniture
+    name: {en: Furniture, tr: Mobilya}
+    price: {min: "1999.90", max: "34999.90"}
+    product_types: [CHAIR, SOFA, OTTOMAN, STOOL_SEATING, BENCH, BEAN_BAG_CHAIR, TABLE, DESK, SHELF, CABINET, DRESSER, BED, BED_FRAME, HEADBOARD]
+    leaves:
+      - key: seating
+        name: {en: Seating, tr: Oturma Mobilyaları}
+        product_types: [CHAIR, SOFA, OTTOMAN, STOOL_SEATING, BENCH, BEAN_BAG_CHAIR]
+      - key: tables-desks
+        name: {en: Tables & Desks, tr: Masalar}
+        product_types: [TABLE, DESK]
+      - key: storage
+        name: {en: Storage Furniture, tr: Depolama Mobilyaları}
+        product_types: [SHELF, CABINET, DRESSER]
+      - key: beds
+        name: {en: Beds & Headboards, tr: Karyola ve Yatak Başlıkları}
+        product_types: [BED, BED_FRAME, HEADBOARD]
+
+  - key: home-decor
+    name: {en: Home Décor, tr: Dekorasyon}
+    price: {min: "299.90", max: "7999.90"}
+    product_types: [RUG, LAMP, LIGHT_FIXTURE, HOME_LIGHTING_AND_LAMPS, STRING_LIGHT, WALL_ART, HOME_MIRROR, CLOCK, VASE, PLANTER, CANDLE, BASKET]
+    leaves:
+      - key: rugs
+        name: {en: Rugs, tr: Halılar}
+        product_types: [RUG]
+      - key: lighting
+        name: {en: Lighting, tr: Aydınlatma}
+        product_types: [LAMP, LIGHT_FIXTURE, HOME_LIGHTING_AND_LAMPS, STRING_LIGHT]
+      - key: wall-decor
+        name: {en: Wall Décor, tr: Duvar Dekorasyonu}
+        product_types: [WALL_ART, HOME_MIRROR, CLOCK]
+      - key: accents
+        name: {en: Decorative Accents, tr: Dekoratif Aksesuarlar}
+        product_types: [VASE, PLANTER, CANDLE, BASKET]
+
+  - key: bed-bath
+    name: {en: Bed & Bath, tr: Yatak ve Banyo}
+    price: {min: "249.90", max: "4999.90"}
+    product_types: [PILLOW, FLAT_SHEET, HOME_BED_AND_BATH]
+    leaves:
+      - key: bedding
+        name: {en: Bedding & Pillows, tr: Yatak Takımları ve Yastıklar}
+        product_types: [PILLOW, FLAT_SHEET]
+      - key: home-textiles
+        name: {en: Bath & Home Textiles, tr: Banyo ve Ev Tekstili}
+        product_types: [HOME_BED_AND_BATH]
+
+  - key: kitchen-dining
+    name: {en: Kitchen & Dining, tr: Mutfak ve Yemek}
+    price: {min: "149.90", max: "5999.90"}
+    product_types: [SAUTE_FRY_PAN, DUTCH_OVENS, DISHWARE_BOWL, DISHWARE_PLATE, DISHWARE_PLACE_SETTING, FLATWARE, PLACEMAT, DRINKING_CUP, BOTTLE, KITCHEN, JAR]
+    leaves:
+      - key: cookware
+        name: {en: Cookware, tr: Tencere ve Tavalar}
+        product_types: [SAUTE_FRY_PAN, DUTCH_OVENS]
+      - key: tableware
+        name: {en: Tableware, tr: Sofra Gereçleri}
+        product_types: [DISHWARE_BOWL, DISHWARE_PLATE, DISHWARE_PLACE_SETTING, FLATWARE, PLACEMAT]
+      - key: drinkware
+        name: {en: Drinkware, tr: Bardak ve Şişeler}
+        product_types: [DRINKING_CUP, BOTTLE]
+      - key: kitchen-tools
+        name: {en: Kitchen Tools & Storage, tr: Mutfak Aletleri ve Saklama}
+        product_types: [KITCHEN, JAR]
+
+  - key: jewelry
+    name: {en: Jewelry, tr: Takı}
+    price: {min: "399.90", max: "14999.90"}
+    product_types: [FINERING, RING, FASHIONRING, FINEEARRING, EARRING, FINENECKLACEBRACELETANKLET, FASHIONNECKLACEBRACELETANKLET, NECKLACE, BRACELET]
+    leaves:
+      - key: rings
+        name: {en: Rings, tr: Yüzükler}
+        product_types: [FINERING, RING, FASHIONRING]
+      - key: earrings
+        name: {en: Earrings, tr: Küpeler}
+        product_types: [FINEEARRING, EARRING]
+      - key: necklaces-bracelets
+        name: {en: Necklaces & Bracelets, tr: Kolye ve Bileklikler}
+        product_types: [FINENECKLACEBRACELETANKLET, FASHIONNECKLACEBRACELETANKLET, NECKLACE, BRACELET]
+
+  - key: beauty-personal-care
+    name: {en: Beauty & Personal Care, tr: Kozmetik ve Kişisel Bakım}
+    price: {min: "79.90", max: "1499.90"}
+    product_types: [SKIN_MOISTURIZER, SUNSCREEN, SKIN_CLEANING_WIPE, SKIN_CLEANING_AGENT, SHAMPOO, CONDITIONER, BEAUTY, MOUTHWASH]
+    leaves:
+      - key: skin-care
+        name: {en: Skin Care, tr: Cilt Bakımı}
+        product_types: [SKIN_MOISTURIZER, SUNSCREEN, SKIN_CLEANING_WIPE]
+      - key: bath-body
+        name: {en: Bath & Body, tr: Vücut Bakımı}
+        product_types: [SKIN_CLEANING_AGENT]
+      - key: hair-care
+        name: {en: Hair Care, tr: Saç Bakımı}
+        product_types: [SHAMPOO, CONDITIONER]
+      - key: personal-care
+        name: {en: Personal Care Essentials, tr: Kişisel Bakım Ürünleri}
+        product_types: [BEAUTY, MOUTHWASH]
+
+  - key: sports-outdoors
+    name: {en: Sports & Outdoors, tr: Spor ve Outdoor}
+    price: {min: "199.90", max: "9999.90"}
+    product_types: [EXERCISE_MAT, MUSCLE_ROLLER, RECREATION_BALL, SPORTING_GOODS, OUTDOOR_RECREATION_PRODUCT]
+    leaves:
+      - key: fitness
+        name: {en: Fitness Equipment, tr: Fitness Ekipmanları}
+        product_types: [EXERCISE_MAT, MUSCLE_ROLLER, RECREATION_BALL]
+      - key: sports-gear
+        name: {en: Sports & Outdoor Gear, tr: Spor ve Outdoor Ekipmanları}
+        product_types: [SPORTING_GOODS, OUTDOOR_RECREATION_PRODUCT]

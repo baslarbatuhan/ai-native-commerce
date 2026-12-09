@@ -1,0 +1,374 @@
+"""Typed loaders and validation for ``config/*.yaml``.
+
+Every check that protects the seed's correctness fails loudly with ``ConfigError``: a product type
+mapped to two roots or to no/two leaves of a root with leaves, unquoted or malformed price bounds,
+``min >= max``.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+SOURCES_FILE = "sources.yaml"
+CATEGORIES_FILE = "categories.yaml"
+GLOSSARY_FILE = "glossary.tr.yaml"
+
+_SHA256 = re.compile(r"^[0-9a-f]{64}$")
+_FILE_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
+_KEY_SEGMENT = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+_PRICE = re.compile(r"^(0|[1-9][0-9]{0,9})\.[0-9]{2}$")
+
+
+class ConfigError(ValueError):
+    """A config file is missing, malformed or inconsistent."""
+
+
+def _load_yaml(path: Path) -> Any:
+    try:
+        with path.open(encoding="utf-8") as handle:
+            return yaml.safe_load(handle)
+    except FileNotFoundError as exc:
+        raise ConfigError(f"{path}: not found") from exc
+    except yaml.YAMLError as exc:
+        raise ConfigError(f"{path}: invalid YAML ({exc})") from exc
+
+
+def _mapping(value: Any, where: str) -> Mapping[str, Any]:
+    if not isinstance(value, dict):
+        raise ConfigError(f"{where}: expected a mapping")
+    return value
+
+
+def _list(value: Any, where: str) -> list[Any]:
+    if not isinstance(value, list):
+        raise ConfigError(f"{where}: expected a list")
+    return value
+
+
+def _str(value: Any, where: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ConfigError(f"{where}: expected a non-empty string")
+    return value
+
+
+def _int(value: Any, where: str, minimum: int = 0) -> int:
+    if not isinstance(value, int) or isinstance(value, bool) or value < minimum:
+        raise ConfigError(f"{where}: expected an integer >= {minimum}")
+    return value
+
+
+# --- sources.yaml ---------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class SourceFile:
+    name: str
+    url: str
+    sha256: str
+
+
+@dataclass(frozen=True)
+class Sources:
+    listings: tuple[SourceFile, ...]
+    images: SourceFile
+    image_url_base: str
+    abo_dir: str = "abo"
+
+    def all_files(self) -> tuple[SourceFile, ...]:
+        return (*self.listings, self.images)
+
+    def listing_paths(self, cache_dir: Path) -> list[Path]:
+        """Listing files in ``sources.yaml`` order (never directory order)."""
+        return [cache_dir / self.abo_dir / f.name for f in self.listings]
+
+    def images_path(self, cache_dir: Path) -> Path:
+        return cache_dir / self.abo_dir / self.images.name
+
+
+def _source_file(raw: Any, where: str) -> SourceFile:
+    entry = _mapping(raw, where)
+    name = _str(entry.get("name"), f"{where}.name")
+    url = _str(entry.get("url"), f"{where}.url")
+    sha = _str(entry.get("sha256"), f"{where}.sha256")
+    if not _FILE_NAME.match(name):
+        raise ConfigError(f"{where}.name: {name!r} is not a plain file name")
+    if not url.startswith("https://"):
+        raise ConfigError(f"{where}.url: only https URLs are allowed ({url!r})")
+    if not _SHA256.match(sha):
+        raise ConfigError(f"{where}.sha256: expected 64 lowercase hex characters")
+    return SourceFile(name, url, sha)
+
+
+def load_sources(path: Path) -> Sources:
+    raw = _mapping(_load_yaml(path), str(path))
+    abo = _mapping(raw.get("abo"), f"{path}: abo")
+    listings = tuple(
+        _source_file(entry, f"{path}: abo.listings[{i}]")
+        for i, entry in enumerate(_list(abo.get("listings"), f"{path}: abo.listings"))
+    )
+    if not listings:
+        raise ConfigError(f"{path}: abo.listings is empty")
+    images = _source_file(abo.get("images"), f"{path}: abo.images")
+    names = [f.name for f in (*listings, images)]
+    if len(set(names)) != len(names):
+        raise ConfigError(f"{path}: duplicate file names in abo")
+    base = _str(abo.get("image_url_base"), f"{path}: abo.image_url_base")
+    if not base.startswith("https://") or not base.endswith("/"):
+        raise ConfigError(f"{path}: abo.image_url_base must be an https URL ending in '/'")
+    return Sources(listings, images, base)
+
+
+# --- categories.yaml ------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class LocalizedName:
+    en: str
+    tr: str
+
+
+@dataclass(frozen=True)
+class Leaf:
+    key: str  # full key, "<root>/<leaf>"
+    position: int
+    name: LocalizedName
+    product_types: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Root:
+    key: str
+    position: int
+    name: LocalizedName
+    product_types: tuple[str, ...]
+    price_min: Decimal
+    price_max: Decimal
+    leaves: tuple[Leaf, ...]
+
+
+@dataclass(frozen=True)
+class Selection:
+    version: str
+    quota: int
+    min_per_root: int
+    excluded_product_types: frozenset[str]
+
+
+@dataclass(frozen=True)
+class Validation:
+    per_root_min: int
+    per_root_max: int
+    total_min: int
+    total_max: int
+    max_file_bytes: int
+
+
+@dataclass(frozen=True)
+class Placement:
+    root: str
+    category_key: str  # the leaf key, or the root key when the root has no leaves
+
+
+@dataclass(frozen=True)
+class Categories:
+    selection: Selection
+    validation: Validation
+    roots: tuple[Root, ...]
+    placements: Mapping[str, Placement] = field(repr=False)
+
+    def root(self, key: str) -> Root:
+        for root in self.roots:
+            if root.key == key:
+                return root
+        raise KeyError(key)
+
+
+def _name(raw: Any, where: str) -> LocalizedName:
+    entry = _mapping(raw, where)
+    return LocalizedName(_str(entry.get("en"), f"{where}.en"), _str(entry.get("tr"), f"{where}.tr"))
+
+
+def parse_price_bound(value: Any, where: str) -> Decimal:
+    """Price bounds are quoted strings (``"799.90"``) ending in ``9.90``; YAML floats fail."""
+    if not isinstance(value, str):
+        raise ConfigError(
+            f"{where}: price bounds must be quoted strings (got {type(value).__name__} {value!r})"
+        )
+    if not _PRICE.match(value):
+        raise ConfigError(f"{where}: {value!r} is not a decimal amount with two decimals")
+    if not value.endswith("9.90"):
+        raise ConfigError(f"{where}: {value!r} must end in 9.90")
+    return Decimal(value)
+
+
+def _types(raw: Any, where: str) -> tuple[str, ...]:
+    values = tuple(_str(v, where) for v in _list(raw, where))
+    if len(set(values)) != len(values):
+        raise ConfigError(f"{where}: duplicate product types")
+    return values
+
+
+def _key_segment(raw: Any, where: str) -> str:
+    key = _str(raw, where)
+    if not _KEY_SEGMENT.match(key):
+        raise ConfigError(f"{where}: {key!r} is not a valid key segment")
+    return key
+
+
+def parse_categories(raw_doc: Any, where: str = "categories") -> Categories:
+    doc = _mapping(raw_doc, where)
+    sel = _mapping(doc.get("selection"), f"{where}: selection")
+    selection = Selection(
+        version=_str(sel.get("version"), f"{where}: selection.version"),
+        quota=_int(sel.get("quota"), f"{where}: selection.quota", 1),
+        min_per_root=_int(sel.get("min_per_root"), f"{where}: selection.min_per_root", 1),
+        excluded_product_types=frozenset(
+            _types(
+                sel.get("excluded_product_types", []), f"{where}: selection.excluded_product_types"
+            )
+        ),
+    )
+    if selection.min_per_root > selection.quota:
+        raise ConfigError(f"{where}: selection.min_per_root must be <= quota")
+    val = _mapping(doc.get("validation"), f"{where}: validation")
+    per_root = _list(val.get("per_root"), f"{where}: validation.per_root")
+    total = _list(val.get("total"), f"{where}: validation.total")
+    if len(per_root) != 2 or len(total) != 2:
+        raise ConfigError(f"{where}: validation.per_root and validation.total are [min, max] pairs")
+    validation = Validation(
+        per_root_min=_int(per_root[0], f"{where}: validation.per_root[0]"),
+        per_root_max=_int(per_root[1], f"{where}: validation.per_root[1]"),
+        total_min=_int(total[0], f"{where}: validation.total[0]"),
+        total_max=_int(total[1], f"{where}: validation.total[1]"),
+        max_file_bytes=_int(val.get("max_file_mb"), f"{where}: validation.max_file_mb", 1)
+        * 1024
+        * 1024,
+    )
+
+    roots: list[Root] = []
+    placements: dict[str, Placement] = {}
+    seen_keys: set[str] = set()
+    for position, raw_root in enumerate(_list(doc.get("roots"), f"{where}: roots")):
+        rw = f"{where}: roots[{position}]"
+        entry = _mapping(raw_root, rw)
+        key = _key_segment(entry.get("key"), f"{rw}.key")
+        if key in seen_keys:
+            raise ConfigError(f"{rw}: duplicate root key {key!r}")
+        seen_keys.add(key)
+        price = _mapping(entry.get("price"), f"{rw}.price")
+        lo = parse_price_bound(price.get("min"), f"{rw}.price.min")
+        hi = parse_price_bound(price.get("max"), f"{rw}.price.max")
+        if lo >= hi:
+            raise ConfigError(f"{rw}.price: min {lo} must be < max {hi}")
+        types = _types(entry.get("product_types"), f"{rw}.product_types")
+        if not types:
+            raise ConfigError(f"{rw}.product_types: at least one product type is required")
+        for t in types:
+            if t in selection.excluded_product_types:
+                raise ConfigError(
+                    f"{rw}: product type {t} is excluded by selection.excluded_product_types"
+                )
+            if t in placements:
+                raise ConfigError(
+                    f"{rw}: product type {t} is mapped to more than one root "
+                    f"({placements[t].root!r}, {key!r})"
+                )
+            placements[t] = Placement(key, key)
+
+        leaves: list[Leaf] = []
+        leaf_of: dict[str, str] = {}
+        leaf_keys: set[str] = set()
+        for leaf_position, raw_leaf in enumerate(_list(entry.get("leaves", []), f"{rw}.leaves")):
+            lw = f"{rw}.leaves[{leaf_position}]"
+            leaf_entry = _mapping(raw_leaf, lw)
+            leaf_key = f"{key}/{_key_segment(leaf_entry.get('key'), f'{lw}.key')}"
+            if leaf_key in leaf_keys:
+                raise ConfigError(f"{lw}: duplicate leaf key {leaf_key!r}")
+            leaf_keys.add(leaf_key)
+            leaf_types = _types(leaf_entry.get("product_types"), f"{lw}.product_types")
+            for t in leaf_types:
+                if t not in types:
+                    raise ConfigError(f"{lw}: product type {t} is not listed in root {key!r}")
+                if t in leaf_of:
+                    raise ConfigError(
+                        f"{lw}: product type {t} is mapped to more than one leaf "
+                        f"({leaf_of[t]!r}, {leaf_key!r})"
+                    )
+                leaf_of[t] = leaf_key
+            leaves.append(
+                Leaf(
+                    leaf_key, leaf_position, _name(leaf_entry.get("name"), f"{lw}.name"), leaf_types
+                )
+            )
+        if len(leaves) > 4:
+            raise ConfigError(f"{rw}: at most 4 leaves per root")
+        if leaves:
+            for t in types:
+                if t not in leaf_of:
+                    raise ConfigError(
+                        f"{rw}: product type {t} is mapped to no leaf of root {key!r}"
+                    )
+                placements[t] = Placement(key, leaf_of[t])
+        roots.append(
+            Root(
+                key, position, _name(entry.get("name"), f"{rw}.name"), types, lo, hi, tuple(leaves)
+            )
+        )
+    if not roots:
+        raise ConfigError(f"{where}: roots is empty")
+    return Categories(selection, validation, tuple(roots), placements)
+
+
+def load_categories(path: Path) -> Categories:
+    return parse_categories(_load_yaml(path), str(path))
+
+
+# --- glossary.tr.yaml -----------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Glossary:
+    """Hand-written Turkish for standardized colours, looked up by casefolded English value."""
+
+    colors: Mapping[str, str]
+
+    def color(self, english: str) -> str | None:
+        return self.colors.get(english.casefold())
+
+
+def parse_glossary(raw_doc: Any, where: str = "glossary") -> Glossary:
+    doc = _mapping(raw_doc, where)
+    colors: dict[str, str] = {}
+    for en, tr in _mapping(doc.get("colors"), f"{where}: colors").items():
+        en_s = _str(en, f"{where}: colors key")
+        key = en_s.casefold()
+        if key in colors:
+            raise ConfigError(f"{where}: colors has {en_s!r} twice (keys are case-insensitive)")
+        colors[key] = _str(tr, f"{where}: colors[{en_s!r}]")
+    return Glossary(colors)
+
+
+def load_glossary(path: Path) -> Glossary:
+    return parse_glossary(_load_yaml(path), str(path))
+
+
+@dataclass(frozen=True)
+class Config:
+    sources: Sources
+    categories: Categories
+    glossary: Glossary
+
+
+def load_config(config_dir: Path) -> Config:
+    return Config(
+        load_sources(config_dir / SOURCES_FILE),
+        load_categories(config_dir / CATEGORIES_FILE),
+        load_glossary(config_dir / GLOSSARY_FILE),
+    )

@@ -1,0 +1,36 @@
+# Hand-written Turkish for standardized colour values (ABO color.standardized_values), reviewed in the PR.
+# Keys match case-insensitively (casefold); values are used verbatim and never case-transformed.
+# A colour value that is not listed here is machine translated (1.2 T4).
+colors:
+  Beige: Bej
+  Black: Siyah
+  Blue: Mavi
+  Bronze: Bronz
+  Brown: Kahverengi
+  Clear: Şeffaf
+  Copper: Bakır
+  Gold: Altın
+  Gray: Gri
+  Green: Yeşil
+  Grey: Gri
+  Ivory: Fildişi
+  Metallic: Metalik
+  Multi: Çok Renkli
+  Multi-colored: Çok Renkli
+  Multi-coloured: Çok Renkli
+  Multicolor: Çok Renkli
+  Multicolour: Çok Renkli
+  Multicoloured: Çok Renkli
+  Navy: Lacivert
+  Navy Blue: Lacivert
+  Off-white: Kırık Beyaz
+  Orange: Turuncu
+  Pink: Pembe
+  Purple: Mor
+  Red: Kırmızı
+  Silver: Gümüş
+  Tan: Taba
+  Transparent: Şeffaf
+  Turquoise: Turkuaz
+  White: Beyaz
+  Yellow: Sarı
