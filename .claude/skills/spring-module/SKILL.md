@@ -103,8 +103,11 @@ Cross-service data never leaves through a direct call. To publish an event for a
 | Structure | `ModularityTests` | `ApplicationModules.verify()` and the module list |
 | Module IT | `*IT`, `@ApplicationModuleTest` + `@Import(TestcontainersConfiguration.class)` + `@ActiveProfiles("test")` | a module alone; `AssertablePublishedEvents`, `Scenario` (`publish`/`stimulate` ... `andWaitForEventOfType`) |
 | App IT | `*IT`, `@CommerceIntegrationTest` (+ `@AutoConfigureMockMvc` for HTTP) | full flows against the shared Testcontainers Postgres |
+| Standalone IT | `*IT` + `@Tag("standalone-app")`; its own static `PostgreSQLContainer(TestcontainersConfiguration.IMAGE)` started in `@BeforeAll`; `SpringApplication.run` with the datasource passed as `--spring.datasource.*` args, `--spring.main.web-application-type=none` and profile `test`; runs in the separate `standalone-app` failsafe execution (own JVM), see `ImportFileLoaderExitIT` | startup/shutdown behaviour of the application itself (runners, exit codes, startup failures) |
 
 - The database is shared by all ITs in a JVM: make data unique (`TestProducts.token()`) and filter by it.
+- Never call `SpringApplication.run` from an untagged IT: Modulith's `ModuleEntryInterceptor` caches the first
+  context's `ObservationRegistry` statically. `-Dit.test=X` filters both executions.
 - HTTP ITs: `MockMvcTester` (`org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc`), not
   `TestRestTemplate`. Call through `ContractClient`, which validates every response against `commerce.yaml`
   (`ContractValidation`, networknt OpenAPI 3.1 dialect). Read bodies as bytes (`getContentAsByteArray()`): the
