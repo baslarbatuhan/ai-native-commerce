@@ -1,0 +1,40 @@
+{
+  "formatVersion": 1,
+  "categories": [
+    { "key": "fixture-home", "position": 0, "name": { "en": "Fixture Home", "tr": "Fikstür Ev" } },
+    { "key": "fixture-home/cookware", "position": 1, "name": { "en": "Fixture Cookware", "tr": "Fikstür Pişirme Gereçleri" } },
+    { "key": "fixture-shoes", "name": { "en": "Fixture Shoes", "tr": "Fikstür Ayakkabı" } }
+  ],
+  "products": [
+    {
+      "sku": "FIXTURE0001",
+      "categoryKey": "fixture-home/cookware",
+      "name": { "en": "Kuzina Non-Stick Frying Pan, 28 cm", "tr": "Kuzina Yapışmaz Kızartma Tavası, 28 cm" },
+      "description": {
+        "en": "Aluminium frying pan with a three-layer non-stick coating.",
+        "tr": "Üç katmanlı yapışmaz kaplamalı alüminyum tava."
+      },
+      "highlights": { "en": ["28 cm diameter"], "tr": ["28 cm çap"] },
+      "brand": "Kuzina",
+      "attributes": { "color": { "en": "Black", "tr": "Siyah" } },
+      "price": { "amount": "1299.90", "currency": "TRY" },
+      "stockQuantity": 42,
+      "images": [{ "url": "https://example.com/images/fixture-0001.jpg", "width": 256, "height": 256 }]
+    },
+    {
+      "sku": "FIXTURE0002",
+      "categoryKey": "fixture-home/cookware",
+      "name": { "en": "Stainless Steel Saucepan, 18 cm", "tr": "Paslanmaz Çelik Sos Tenceresi, 18 cm" },
+      "price": { "amount": "849.50", "currency": "TRY" },
+      "stockQuantity": 0
+    },
+    {
+      "sku": "FIXTURE0003",
+      "categoryKey": "fixture-shoes",
+      "status": "INACTIVE",
+      "name": { "en": "Running Shoe", "tr": "Koşu Ayakkabısı" },
+      "price": { "amount": "2499.00", "currency": "TRY" },
+      "stockQuantity": 7
+    }
+  ]
+}
