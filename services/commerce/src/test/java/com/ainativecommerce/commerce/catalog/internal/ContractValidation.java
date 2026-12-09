@@ -136,14 +136,29 @@ public final class ContractValidation {
         return at(jsonPointer);
     }
 
-    /** Every path and query parameter of every operation, with its constraint keywords. */
+    /**
+     * Every path and query parameter of every operation (path-item and operation level), with its constraint
+     * keywords.
+     *
+     * @throws IllegalStateException if a parameter schema uses a construct this flat keyword scan cannot see through
+     *     ({@code allOf}, {@code anyOf}, {@code oneOf}, {@code not}, conditionals, or {@code $ref} with sibling
+     *     constraints), so the completeness check in {@code ParameterViolationIT} can never pass vacuously
+     */
     public List<Parameter> parameters() {
         List<Parameter> parameters = new ArrayList<>();
         forEachOperation((path, method, operation) -> {
             String operationId = operation.required("operationId").asString();
-            for (JsonNode parameter : operation.path("parameters")) {
+            List<JsonNode> declared = new ArrayList<>();
+            document.required("paths").required(path).path("parameters").forEach(declared::add);
+            operation.path("parameters").forEach(declared::add);
+            for (JsonNode parameter : declared) {
                 JsonNode resolved = resolve(parameter);
-                JsonNode schema = resolve(resolved.required("schema"));
+                String name = resolved.required("name").asString();
+                if (!resolved.has("schema")) {
+                    throw new IllegalStateException(operationId + " parameter " + name
+                            + " has no schema (content-based parameters are not supported by this check)");
+                }
+                JsonNode schema = resolveFlatSchema(resolved.get("schema"), operationId + " parameter " + name);
                 Set<String> constraints = new LinkedHashSet<>();
                 for (String keyword : CONSTRAINT_KEYWORDS) {
                     if (schema.has(keyword)) {
@@ -153,14 +168,48 @@ public final class ContractValidation {
                 if ("string".equals(schema.path("type").asString())) {
                     constraints.remove("type");
                 }
-                parameters.add(new Parameter(
-                        operationId,
-                        resolved.required("name").asString(),
-                        resolved.required("in").asString(),
-                        Set.copyOf(constraints)));
+                parameters.add(
+                        new Parameter(operationId, name, resolved.required("in").asString(), Set.copyOf(constraints)));
             }
         });
         return parameters;
+    }
+
+    /** Keywords whose constraints a flat scan of one schema object would miss. */
+    static final Set<String> COMPOSITION_KEYWORDS =
+            Set.of("allOf", "anyOf", "oneOf", "not", "if", "then", "else", "dependentSchemas", "$dynamicRef");
+
+    /**
+     * Follows {@code $ref}s to the schema object that holds the constraints, failing fast on anything that would
+     * hide constraints from {@link #CONSTRAINT_KEYWORDS}: composition keywords, or a {@code $ref} with sibling
+     * constraint keywords (allowed in OpenAPI 3.1, but then constraints live in two places).
+     */
+    private JsonNode resolveFlatSchema(JsonNode schema, String where) {
+        JsonNode current = schema;
+        while (true) {
+            for (String keyword : COMPOSITION_KEYWORDS) {
+                if (current.has(keyword)) {
+                    throw new IllegalStateException(where + " uses '" + keyword
+                            + "': ContractValidation.parameters() only reads flat schemas; extend it (and the"
+                            + " parameter-violation cases) before using composed parameter schemas");
+                }
+            }
+            if (!current.has("$ref")) {
+                return current;
+            }
+            for (String keyword : CONSTRAINT_KEYWORDS) {
+                if (current.has(keyword)) {
+                    throw new IllegalStateException(where + " has '" + keyword
+                            + "' next to '$ref': move the constraint into the referenced schema");
+                }
+            }
+            current = at(localPointer(current.get("$ref").asString()));
+        }
+    }
+
+    /** A contract document other than {@code commerce.yaml}, for testing this helper. */
+    static ContractValidation load(String classpathLocation) {
+        return new ContractValidation(classpathLocation);
     }
 
     private ContractSchema schema(String pointer) {

@@ -1,6 +1,7 @@
 package com.ainativecommerce.commerce.catalog.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ainativecommerce.commerce.catalog.internal.ContractValidation.DocumentedResponse;
 import com.ainativecommerce.commerce.catalog.internal.ContractValidation.Parameter;
@@ -69,6 +70,34 @@ class ContractValidationTest {
                 .singleElement()
                 .asString()
                 .contains("is not the documented application/problem+json");
+    }
+
+    @Test
+    void failsFastOnComposedParameterSchemas() {
+        ContractValidation composed = ContractValidation.load("contract-validation/composed-parameter.yaml");
+
+        assertThatThrownBy(composed::parameters)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("listThings parameter size uses 'allOf'");
+    }
+
+    @Test
+    void failsFastOnRefWithSiblingConstraints() {
+        ContractValidation siblings = ContractValidation.load("contract-validation/ref-with-siblings.yaml");
+
+        assertThatThrownBy(siblings::parameters)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("getThing parameter q has 'maxLength' next to '$ref'");
+    }
+
+    @Test
+    void readsPathItemLevelParameters() {
+        ContractValidation pathLevel = ContractValidation.load("contract-validation/path-level-parameter.yaml");
+
+        assertThat(pathLevel.parameters())
+                .containsExactlyInAnyOrder(
+                        new Parameter("getThing", "thingId", "path", Set.of("format")),
+                        new Parameter("getThing", "q", "query", Set.of("maxLength")));
     }
 
     @Test
