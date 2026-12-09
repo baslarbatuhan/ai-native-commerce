@@ -6,6 +6,8 @@ import com.ainativecommerce.commerce.catalog.ImportReport;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import java.util.Objects;
+import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -18,9 +20,10 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Imports the file at {@code anc.catalog.import.location} at startup (dev sample catalog in 1.1, ABO seed in 1.2).
+ * Imports the file at {@code anc.catalog.import.location} at startup (the ABO seed in the {@code seed} profile).
  * The run is wrapped in a {@code catalog.import} observation, so it is traced and every outbox row it writes
- * carries a {@code trace_parent}. Any problem fails startup loudly; nothing is written for an invalid file.
+ * carries a {@code trace_parent}. Any problem fails startup loudly; nothing is written for an invalid file. A
+ * completed run is remembered, so the one-shot mode ({@link ExitAfterImport}) exits only after a real import.
  */
 @Component
 @Conditional(ImportLocationCondition.class)
@@ -35,6 +38,7 @@ class ImportFileLoader implements ApplicationRunner {
     private final ResourceLoader resourceLoader;
     private final ObservationRegistry observations;
     private final String location;
+    private volatile @Nullable ImportReport completed;
 
     ImportFileLoader(
             CatalogImport catalogImport,
@@ -54,8 +58,13 @@ class ImportFileLoader implements ApplicationRunner {
         load();
     }
 
+    /** The report of the last import that completed (its {@code catalog.import} observation has stopped). */
+    Optional<ImportReport> completedImport() {
+        return Optional.ofNullable(completed);
+    }
+
     ImportReport load() {
-        return Objects.requireNonNull(Observation.createNotStarted(OBSERVATION_NAME, observations)
+        ImportReport report = Objects.requireNonNull(Observation.createNotStarted(OBSERVATION_NAME, observations)
                 .contextualName("catalog import")
                 .lowCardinalityKeyValue("catalog.import.format", "v1")
                 .observe(() -> {
@@ -64,5 +73,7 @@ class ImportFileLoader implements ApplicationRunner {
                     CatalogImportBatch batch = reader.read(resource);
                     return catalogImport.importCatalog(batch);
                 }));
+        completed = report;
+        return report;
     }
 }

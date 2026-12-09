@@ -22,7 +22,8 @@ spring:
 anc:
   catalog:
     currency: TRY # catalog base currency (ADR-0006)
-    # import.location: set per profile (application-dev.yaml) to import a catalog file at startup
+    # import.location: set per profile (application-seed.yaml) to import a catalog file at startup;
+    # import.exit-after-import: close the application once that import has completed (default false)
 
 management:
   endpoints:

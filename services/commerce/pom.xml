@@ -192,12 +192,70 @@
                 </configuration>
             </plugin>
             <plugin>
-                <!-- *IT: integration tests against Testcontainers Postgres. -->
+                <!-- Deletes the failsafe summary before the ITs: the two failsafe executions below merge into it. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-clean-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>clear-failsafe-summary</id>
+                        <phase>pre-integration-test</phase>
+                        <goals>
+                            <goal>clean</goal>
+                        </goals>
+                        <configuration>
+                            <excludeDefaultDirectories>true</excludeDefaultDirectories>
+                            <filesets>
+                                <fileset>
+                                    <directory>${project.build.directory}/failsafe-reports</directory>
+                                    <includes>
+                                        <include>failsafe-summary*.xml</include>
+                                    </includes>
+                                </fileset>
+                            </filesets>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <!-- *IT: integration tests against Testcontainers Postgres. Two executions, each in its own JVM:
+                     "default" runs the shared-context ITs (@CommerceIntegrationTest, one cached context per
+                     configuration); "standalone-app" runs ITs tagged standalone-app that call SpringApplication.run
+                     themselves. Spring Modulith's ModuleEntryInterceptor caches the first context's
+                     ObservationRegistry statically, so those must never share a JVM with the cached contexts. -->
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
                 <configuration>
                     <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
+                    <systemPropertyVariables>
+                        <!-- The committed ABO seed (1.2, ADR-0010), read by CommittedSeedImportIT. -->
+                        <anc.seed.file>${project.basedir}/../../data/seed/catalog.v1.json</anc.seed.file>
+                    </systemPropertyVariables>
+                    <!-- `-Dit.test=SomeIT` matches tests in only one of the two executions. -->
+                    <failIfNoSpecifiedTests>false</failIfNoSpecifiedTests>
                 </configuration>
+                <executions>
+                    <execution>
+                        <!-- Declared by spring-boot-starter-parent (integration-test + verify). -->
+                        <id>default</id>
+                        <configuration>
+                            <excludedGroups>standalone-app</excludedGroups>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- Shares the default summary file on purpose: a second failsafe execution in the same build
+                             merges its results into the existing summary file, and the default execution's verify
+                             goal checks the merged result. The file is deleted before the ITs (maven-clean-plugin
+                             below), so nothing from an earlier build is merged in, e.g. when -Dit.test leaves the
+                             default execution without tests and it does not rewrite the file. -->
+                        <id>standalone-app</id>
+                        <goals>
+                            <goal>integration-test</goal>
+                        </goals>
+                        <configuration>
+                            <groups>standalone-app</groups>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <groupId>com.diffplug.spotless</groupId>

@@ -1,0 +1,21 @@
+# Seed profile (`task data:seed`, ADR-0010): a one-shot import of the committed ABO seed, then the JVM exits 0.
+# Startup fails (non-zero exit, nothing written) if the file is invalid. Re-runs are no-ops.
+spring:
+  main:
+    # No web server: the run only imports (ports 8080/8081 are often taken on dev machines).
+    web-application-type: none
+
+anc:
+  catalog:
+    import:
+      # Relative to services/commerce, the working directory of `spring-boot:run`. ANC_SEED_LOCATION overrides it
+      # with any Spring resource location (e.g. a dry-run seed: file:../../data/out/dry-run/catalog.v1.json).
+      location: ${ANC_SEED_LOCATION:file:../../data/seed/catalog.v1.json}
+      # Close the application once the import has completed (after the `catalog.import` observation has stopped).
+      exit-after-import: true
+
+# The whole seed import is one `catalog.import` trace. With every JDBC observation (connection, query, result-set)
+# ~2,000 products make it exceed Tempo's per-trace size limit (5 MB by default): Tempo then refuses the remaining
+# batches, including the root span. Connection spans alone keep one JDBC span per transaction.
+jdbc:
+  includes: CONNECTION

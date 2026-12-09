@@ -15,7 +15,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The dev sample catalog ({@code application-dev.yaml}) imports through the startup loader and serves the increment
+ * The 1.1 sample catalog (a test fixture since 1.2; the dev catalog is the ABO seed) imports through the startup
+ * loader and serves the 1.1 increment
  * demo: two roots with two leaves each, a filtered and sorted product list, and a product by its Turkish slug.
  */
 @CommerceIntegrationTest(properties = "anc.catalog.import.location=classpath:catalog/sample-catalog.json")

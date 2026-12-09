@@ -13,7 +13,8 @@ import org.testcontainers.utility.DockerImageName;
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 
-    static final DockerImageName IMAGE =
+    /** Also used by standalone ITs that start their own container ({@code standalone-app} tag). */
+    public static final DockerImageName IMAGE =
             DockerImageName.parse("pgvector/pgvector:0.8.7-pg18").asCompatibleSubstituteFor("postgres");
 
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(IMAGE);

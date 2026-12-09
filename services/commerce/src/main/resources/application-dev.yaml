@@ -1,9 +1,6 @@
 # Dev profile (`task commerce:run`): dev dependencies from `task dev` (Postgres, Grafana LGTM on OTLP 4318).
-anc:
-  catalog:
-    import:
-      # ~24-product sample catalog (adapted from DummyJSON, MIT). The import is idempotent: a restart writes nothing.
-      location: classpath:catalog/sample-catalog.json
+# No catalog import at startup: the dev catalog is the ABO seed, imported once with `task data:seed` (ADR-0010).
+# The 1.1 sample catalog (catalog/sample-catalog.json) stays as a test fixture (SampleCatalogIT).
 
 logging:
   level:
