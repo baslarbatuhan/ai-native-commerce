@@ -11,7 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Component;
@@ -23,7 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
  * carries a {@code trace_parent}. Any problem fails startup loudly; nothing is written for an invalid file.
  */
 @Component
-@ConditionalOnProperty(prefix = "anc.catalog.import", name = "location")
+@Conditional(ImportLocationCondition.class)
 class ImportFileLoader implements ApplicationRunner {
 
     static final String OBSERVATION_NAME = "catalog.import";

@@ -49,7 +49,15 @@ class CatalogImportFileReader {
             reported.replaceAll(p -> source + " " + p);
             throw new CatalogImportException(reported);
         }
-        ImportFileV1 file = jsonMapper.treeToValue(document, ImportFileV1.class);
+        // A schema-valid file can still be rejected by the value types (e.g. a whitespace-only name passes
+        // minLength: 1 but not LocalizedText); report that as an import problem, not a raw Jackson exception.
+        ImportFileV1 file;
+        try {
+            file = jsonMapper.treeToValue(document, ImportFileV1.class);
+        } catch (JacksonException e) {
+            String source = Objects.requireNonNullElse(resource.getFilename(), resource.getDescription());
+            throw new CatalogImportException(source + " cannot be mapped: " + e.getMessage());
+        }
         return new CatalogImportBatch(file.categories(), file.products());
     }
 

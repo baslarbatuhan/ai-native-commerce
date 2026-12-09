@@ -19,7 +19,7 @@ record CatalogProperties(
 
     /**
      * @param location Spring resource location of an import file ({@code contracts/seed/catalog-import.v1}) loaded
-     *     at startup, e.g. {@code classpath:catalog/sample-catalog.json}; no import when unset
+     *     at startup, e.g. {@code classpath:catalog/sample-catalog.json}; no import when unset or blank
      */
     record Import(@Nullable String location) {}
 }

@@ -85,6 +85,24 @@ class CatalogImportFileReaderTest {
                 .hasMessageContaining("Cannot read import file");
     }
 
+    @Test
+    void reportsASchemaValidFileThatCannotBeMappedAsAnImportProblem() {
+        // "   " satisfies minLength: 1 in the schema, but LocalizedText rejects blank text.
+        String blankName = """
+                {"formatVersion": 1,
+                 "categories": [{"key": "home", "name": {"en": "   ", "tr": "Ev"}}],
+                 "products": []}
+                """;
+
+        assertThatThrownBy(() -> reader.read(resource(blankName)))
+                .isInstanceOfSatisfying(
+                        CatalogImportException.class,
+                        e -> assertThat(e.problems())
+                                .singleElement()
+                                .satisfies(p ->
+                                        assertThat(p).contains("categories").contains("blank")));
+    }
+
     private static ByteArrayResource resource(String content) {
         return new ByteArrayResource(content.getBytes(StandardCharsets.UTF_8), "inline");
     }

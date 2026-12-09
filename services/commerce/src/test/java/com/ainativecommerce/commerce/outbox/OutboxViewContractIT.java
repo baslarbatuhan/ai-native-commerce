@@ -113,4 +113,14 @@ class OutboxViewContractIT {
 
         assertThat(indexes).anySatisfy(def -> assertThat(def).contains("(tx_id, id)"));
     }
+
+    @Test
+    void txIdDefaultsToTheWritingTransactionsId() {
+        // Gap safety (the xmin filter of the polling query) depends on tx_id being the writer's own xid.
+        String txIdDefault = jdbc.sql("""
+                        SELECT column_default FROM information_schema.columns
+                        WHERE table_schema = 'commerce' AND table_name = 'outbox_event' AND column_name = 'tx_id'""").query(String.class).single();
+
+        assertThat(txIdDefault).isEqualTo("pg_current_xact_id()");
+    }
 }
