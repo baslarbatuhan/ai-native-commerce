@@ -35,7 +35,7 @@ class ExitAfterImport {
         this.loader = loader;
     }
 
-    /** Runs last among the ready listeners, so none of them sees a closed context. */
+    /** Runs at the lowest precedence; ready listeners must not depend on the context after it. */
     @EventListener
     @Order(Ordered.LOWEST_PRECEDENCE)
     void onApplicationReady(ApplicationReadyEvent event) {

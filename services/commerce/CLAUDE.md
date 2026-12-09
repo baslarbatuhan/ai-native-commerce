@@ -22,8 +22,10 @@ earlier on `PATH`. Run these from `services/commerce`:
 
 The Task wrappers (`task commerce:test`, `task commerce:run`, `task commerce:format`, `task data:seed`) do the
 same; see `task --list`. Port 8080 may be taken: set `SERVER_PORT` (PowerShell `$env:SERVER_PORT=8082`).
-`-Dit.test=...` filters both failsafe executions (see Tests); an execution with no match is not a failure. ITs need Docker (Testcontainers). Maven is pinned in `.mvn/wrapper/maven-wrapper.properties`
-(with a SHA-256). `mvnw` must keep its executable bit in git (`git update-index --chmod=+x mvnw`).
+`-Dit.test=...` filters both failsafe executions (see Tests): a filter that names an IT of one execution runs zero
+tests in the other (not a failure); a filter that matches no IT fails the build. ITs need Docker (Testcontainers).
+Maven is pinned in `.mvn/wrapper/maven-wrapper.properties` (with a SHA-256). `mvnw` must keep its executable bit
+in git (`git update-index --chmod=+x mvnw`).
 
 ## Contract first
 

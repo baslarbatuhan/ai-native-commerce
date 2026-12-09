@@ -88,6 +88,11 @@ class CommittedSeedImportIT {
                 .map(CategoryImport::key)
                 .filter(key -> !key.contains("/"))
                 .toList();
+        Map<String, Integer> perRoot = counts.get("perRoot").properties().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().asInt()));
+        assertThat(perRoot)
+                .as("manifest counts.perRoot covers the seed's roots")
+                .containsOnlyKeys(rootKeys);
         assertThat(seed.categories()).hasSize(categoryCount);
         assertThat(seed.products()).hasSize(productCount);
 
@@ -100,7 +105,7 @@ class CommittedSeedImportIT {
                 .allSatisfy((sku, rows) -> assertThat(rows).as(sku).isEqualTo(1L));
 
         ContractClient api = new ContractClient(mvc, json);
-        assertTheTreeHoldsTheSeedRoots(api, rootKeys);
+        assertTheTreeHoldsTheSeedRoots(api, perRoot);
         assertTheFirstProductResolvesByItsTurkishSlug(api, seed.products().getFirst());
 
         ImportReport second = catalogImport.importCatalog(seed);
@@ -112,18 +117,21 @@ class CommittedSeedImportIT {
                 .allSatisfy((sku, rows) -> assertThat(rows).as(sku).isEqualTo(1L));
     }
 
-    /** The seed's roots are a subset of the tree's roots (other ITs add their own), each with ≥ 200 products. */
-    private void assertTheTreeHoldsTheSeedRoots(ContractClient api, List<String> rootKeys) {
+    /**
+     * The seed's roots are a subset of the tree's roots (other ITs add their own), each with the manifest's product
+     * count (every seed product is ACTIVE, and no other catalog uses the seed's categories).
+     */
+    private void assertTheTreeHoldsTheSeedRoots(ContractClient api, Map<String, Integer> perRoot) {
         CatalogEventsView view = new CatalogEventsView(jdbc, json);
         Map<String, JsonNode> treeRoots =
                 api.get("getCategoryTree", "/api/v1/categories").body().get("categories").values().stream()
                         .collect(Collectors.toMap(node -> node.get("id").asString(), Function.identity()));
-        for (String key : rootKeys) {
+        for (String key : perRoot.keySet()) {
             UUID id = Objects.requireNonNull(view.categoryId(key), key);
             assertThat(treeRoots).as("seed root %s is a root of the tree", key).containsKey(id.toString());
             assertThat(treeRoots.get(id.toString()).get("productCount").asInt())
                     .as("products under seed root %s", key)
-                    .isGreaterThanOrEqualTo(200);
+                    .isEqualTo(perRoot.get(key));
         }
     }
 

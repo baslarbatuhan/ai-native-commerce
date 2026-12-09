@@ -18,6 +18,9 @@ import java.util.regex.Pattern;
  *   <li>{@link #categorySlug}: {@code slugify(name)} with the same cut and no suffix; uniqueness is checked by the
  *       importer.
  * </ul>
+ *
+ * <p>The seed validator has a Python port in {@code data/src/anc_data/slugs.py}: change both together and copy new
+ * golden cases from {@code SluggerTest} into {@code data/tests/test_slugs.py}.
  */
 public final class Slugger {
 

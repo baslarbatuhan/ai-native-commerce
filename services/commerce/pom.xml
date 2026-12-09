@@ -230,8 +230,6 @@
                         <!-- The committed ABO seed (1.2, ADR-0010), read by CommittedSeedImportIT. -->
                         <anc.seed.file>${project.basedir}/../../data/seed/catalog.v1.json</anc.seed.file>
                     </systemPropertyVariables>
-                    <!-- `-Dit.test=SomeIT` matches tests in only one of the two executions. -->
-                    <failIfNoSpecifiedTests>false</failIfNoSpecifiedTests>
                 </configuration>
                 <executions>
                     <execution>
@@ -242,11 +240,11 @@
                         </configuration>
                     </execution>
                     <execution>
-                        <!-- Shares the default summary file on purpose: a second failsafe execution in the same build
-                             merges its results into the existing summary file, and the default execution's verify
-                             goal checks the merged result. The file is deleted before the ITs (maven-clean-plugin
-                             below), so nothing from an earlier build is merged in, e.g. when -Dit.test leaves the
-                             default execution without tests and it does not rewrite the file. -->
+                        <!-- Shares the default summary file on purpose: this second failsafe execution merges its
+                             results into that file, and the default execution's verify goal checks both. The file is
+                             deleted before the ITs (maven-clean-plugin above), because the merge would otherwise also
+                             pick up results of an earlier build, e.g. when -Dit.test names only a standalone IT and
+                             the default execution runs no tests, so it does not rewrite the file. -->
                         <id>standalone-app</id>
                         <goals>
                             <goal>integration-test</goal>
