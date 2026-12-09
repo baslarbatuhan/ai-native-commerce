@@ -106,6 +106,8 @@ def test_junk_description_does_not_count_toward_eligibility() -> None:
         ("Amazon Basics Pillow Set", "Amazon Basics Pillow Set"),
         ("AmazonBasics Kettle Set", "AmazonBasics Kettle Set"),
         ("Amazon Essentials Women's Tee", "Amazon Essentials Women's Tee"),
+        # "Amazon Collection" is a store brand like Amazon Basics and stays in names.
+        ("Amazon Collection Sterling Silver Ring", "Amazon Collection Sterling Silver Ring"),
     ],
 )
 def test_amazon_brand_phrase_removed_anywhere(raw: str, expected: str) -> None:
@@ -126,6 +128,7 @@ def test_amazon_brand_phrase_removed_anywhere(raw: str, expected: str) -> None:
         ("Amazon Basics", "Amazon Basics"),
         ("AmazonBasics", "AmazonBasics"),
         ("Amazon Essentials", "Amazon Essentials"),
+        ("Amazon Collection", "Amazon Collection"),
     ],
 )
 def test_brand_prefix_rule(raw: str, expected: str | None) -> None:
@@ -271,7 +274,18 @@ COMMITTED = config.load_categories(
             "[Find] Amazon Collection roziumumekkisuta-ringusiruba Ring, Size 9",
             True,
         ),
-        ("jewelry/earrings", "Amazon Collection Sterling Silver Stud Earrings", True),
+        # Narrowed: only the garbled "[Find] Amazon Collection" names; the store brand itself stays.
+        (
+            "jewelry/earrings",
+            "Amazon Collection Sterling Silver Birthstone Halo Heart Stud Earrings",
+            False,
+        ),
+        ("jewelry/rings", "Amazon Collection 10k Rose Gold Diamond Accent Cross Ring", False),
+        (
+            "jewelry/necklaces-bracelets",
+            " [Find] Amazon Collection 14 K iero-go-rudopendantonekkuresu",
+            True,
+        ),
         ("jewelry/rings", "Sterling Silver Solitaire Ring", False),
         (
             "beauty-personal-care/skin-care",

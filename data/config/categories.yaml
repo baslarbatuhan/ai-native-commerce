@@ -115,9 +115,11 @@ roots:
   - key: jewelry
     name: {en: Jewelry, tr: Takı}
     price: {min: "399.90", max: "14999.90"}
-    # "[Find] Amazon Collection ..." names carry garbled romanised Japanese; the decision removes every
-    # "Amazon Collection" name (store neutrality). All jewelry leaves inherit root terms.
-    excluded_name_terms: [amazon collection]
+    # "[Find] Amazon Collection ..." names carry garbled romanised Japanese ("ringusiruba", "kuriakyu-...").
+    # Only that bracketed form is excluded (169 eligible items, all starting "[Find] Amazon Collection"):
+    # "Amazon Collection" itself is a store brand like Amazon Basics, so readable "Amazon Collection ..."
+    # names stay. All jewelry leaves inherit root terms.
+    excluded_name_terms: ["[find] amazon collection"]
     product_types: [FINERING, RING, FASHIONRING, FINEEARRING, EARRING, FINENECKLACEBRACELETANKLET, FASHIONNECKLACEBRACELETANKLET, NECKLACE, BRACELET]
     leaves:
       - key: rings

@@ -50,10 +50,10 @@ Eligible items after record dedupe, SKU collisions and the variant cap (2 per ke
 | `kitchen-dining/tableware` | Tableware | DISHWARE_BOWL, DISHWARE_PLATE, DISHWARE_PLACE_SETTING, FLATWARE, PLACEMAT | 128 |  |
 | `kitchen-dining/drinkware` | Drinkware | DRINKING_CUP, BOTTLE | 132 |  |
 | `kitchen-dining/kitchen-tools` | Kitchen Tools & Storage | KITCHEN, JAR | 375 |  |
-| `jewelry` | Jewelry | FINERING, RING, FASHIONRING, FINEEARRING, EARRING, FINENECKLACEBRACELETANKLET, FASHIONNECKLACEBRACELETANKLET, NECKLACE, BRACELET | 1669 | ok |
-| `jewelry/rings` | Rings | FINERING, RING, FASHIONRING | 360 |  |
-| `jewelry/earrings` | Earrings | FINEEARRING, EARRING | 547 |  |
-| `jewelry/necklaces-bracelets` | Necklaces & Bracelets | FINENECKLACEBRACELETANKLET, FASHIONNECKLACEBRACELETANKLET, NECKLACE, BRACELET | 762 |  |
+| `jewelry` | Jewelry | FINERING, RING, FASHIONRING, FINEEARRING, EARRING, FINENECKLACEBRACELETANKLET, FASHIONNECKLACEBRACELETANKLET, NECKLACE, BRACELET | 1753 | ok |
+| `jewelry/rings` | Rings | FINERING, RING, FASHIONRING | 371 |  |
+| `jewelry/earrings` | Earrings | FINEEARRING, EARRING | 567 |  |
+| `jewelry/necklaces-bracelets` | Necklaces & Bracelets | FINENECKLACEBRACELETANKLET, FASHIONNECKLACEBRACELETANKLET, NECKLACE, BRACELET | 815 |  |
 | `beauty-personal-care` | Beauty & Personal Care | SKIN_MOISTURIZER, SUNSCREEN, SKIN_CLEANING_WIPE, SKIN_CLEANING_AGENT, SHAMPOO, CONDITIONER, BEAUTY, MOUTHWASH | 857 | ok |
 | `beauty-personal-care/skin-care` | Skin Care | SKIN_MOISTURIZER, SUNSCREEN, SKIN_CLEANING_WIPE | 215 |  |
 | `beauty-personal-care/bath-body` | Bath & Body | SKIN_CLEANING_AGENT | 193 |  |
