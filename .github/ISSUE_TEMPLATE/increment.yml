@@ -1,0 +1,34 @@
+name: Increment
+description: A SPEC.md increment (one demoable slice of work)
+title: "[x.y] "
+labels: [increment]
+body:
+  - type: input
+    id: spec
+    attributes:
+      label: SPEC reference
+      description: Phase and increment number from SPEC.md §8
+      placeholder: "1.1 Catalog core"
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What a user or operator can do when this is done
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checklist; the architect refines it in the increment plan
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: input
+    id: plan
+    attributes:
+      label: Plan
+      description: Link to docs/plans/... once the architect has written it

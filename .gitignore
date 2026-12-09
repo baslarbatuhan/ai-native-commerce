@@ -1,0 +1,80 @@
+# --- OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# --- Secrets (never commit; use *.example files)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets/
+
+# --- Claude Code (personal overrides only; shared config is committed)
+.claude/settings.local.json
+CLAUDE.local.md
+
+# --- Java / Maven
+target/
+*.class
+hs_err_pid*
+
+# --- Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# --- Node / Next.js
+node_modules/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+playwright-report/
+test-results/
+
+# --- Data (large/raw artifacts are downloaded by scripts, not committed)
+data/raw/
+data/cache/
+data/out/
+*.parquet
+models/
+
+# --- Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+*.auto.tfvars
+!*.auto.tfvars.example
+
+# --- Kubernetes / Helm
+kubeconfig*
+deploy/helm/**/charts/*.tgz
+
+# --- graphify (generated locally with `graphify update .`, AST-only and free; not committed)
+graphify-out/
+docs/graph/
+
+# --- Obsidian (vault = docs/; keep shared config, ignore per-user state)
+docs/.obsidian/workspace*.json
+docs/.obsidian/cache
+docs/.trash/
+
+# --- Logs
+*.log
+logs/

@@ -1,0 +1,59 @@
+# Dev dependencies for ai-native-commerce. Services themselves run natively during development.
+# Start with `task dev`. Image versions are pinned (ADR-0001); never use `latest`.
+name: anc-dev
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg18
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-anc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-anc}
+      POSTGRES_DB: ${POSTGRES_DB:-anc}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--http-port=8180", "--health-enabled=true"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-anc}
+      KC_DB_SCHEMA: keycloak
+      KC_DB_USERNAME: ${POSTGRES_USER:-anc}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-anc}
+    ports:
+      - "${KEYCLOAK_PORT:-8180}:8180"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # Management interface (port 9000) serves /health/ready; the image has no curl, so use bash's /dev/tcp
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  lgtm:
+    # Grafana + Loki + Tempo + Prometheus/Mimir + OTel Collector in one container (dev only)
+    image: grafana/otel-lgtm:0.42.0
+    ports:
+      - "${GRAFANA_PORT:-3001}:3000"   # Grafana UI (3000 is left for Next.js)
+      - "4317:4317"                    # OTLP gRPC
+      - "4318:4318"                    # OTLP HTTP
+    volumes:
+      - lgtm-data:/data
+
+volumes:
+  postgres-data:
+  lgtm-data:

@@ -1,0 +1,55 @@
+# Single entrypoint for ai-native-commerce. `task --list` shows all tasks.
+# Cross-platform by design (native Windows dev, Linux CI): no bash-only syntax in commands.
+version: '3'
+
+vars:
+  COMPOSE: docker compose -f deploy/compose/compose.yaml
+
+tasks:
+  default:
+    cmds:
+      - task --list
+    silent: true
+
+  setup:
+    desc: Install the pinned toolchain and git hooks
+    cmds:
+      - mise install
+      - mise exec -- pre-commit install
+
+  dev:
+    desc: Start dev dependencies (Postgres+pgvector, Keycloak, Grafana LGTM) and wait until healthy
+    cmds:
+      - '{{.COMPOSE}} up -d --wait'
+      - cmd: 'echo "Postgres: localhost:5432 | Keycloak: http://localhost:8180 | Grafana: http://localhost:3001"'
+
+  dev:down:
+    desc: Stop dev dependencies (data is kept)
+    cmds:
+      - '{{.COMPOSE}} down'
+
+  dev:reset:
+    desc: Stop dev dependencies and delete their data volumes
+    prompt: This deletes all local Postgres, Keycloak and Grafana data. Continue?
+    cmds:
+      - '{{.COMPOSE}} down -v'
+
+  dev:ps:
+    desc: Show dev dependency status
+    cmds:
+      - '{{.COMPOSE}} ps'
+
+  dev:logs:
+    desc: Follow dev dependency logs (optionally SERVICE=keycloak)
+    cmds:
+      - '{{.COMPOSE}} logs -f {{.SERVICE}}'
+
+  lint:
+    desc: Run all linters (pre-commit on every file)
+    cmds:
+      - mise exec -- pre-commit run --all-files
+
+  test:
+    desc: Run all test suites (each service adds its own as it appears)
+    cmds:
+      - python .claude/hooks/test_guard.py

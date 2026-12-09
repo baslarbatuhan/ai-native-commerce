@@ -1,0 +1,30 @@
+# Normalize line endings: LF in the repo and in working trees (Windows included),
+# so shell scripts, Dockerfiles and YAML behave the same on every OS.
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.jar binary
+*.onnx binary
+*.parquet binary
+*.gz binary
+*.zip binary
+
+# Generated / vendored
+**/mvnw text eol=lf
+**/mvnw.cmd text eol=crlf
+**/pnpm-lock.yaml linguist-generated=true
+**/uv.lock linguist-generated=true

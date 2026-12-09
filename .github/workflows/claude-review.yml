@@ -1,0 +1,34 @@
+name: Claude review
+
+# Runs only when a maintainer adds the `claude-review` label to a PR, to save the owner's Max quota.
+# Labels can only be added by users with write access, so forks cannot trigger it.
+# Setup: run `claude setup-token` locally and store the result as the CLAUDE_CODE_OAUTH_TOKEN repo secret.
+on:
+  pull_request:
+    types: [labeled]
+
+jobs:
+  review:
+    if: github.event.label.name == 'claude-review'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Review PR #${{ github.event.pull_request.number }} in ${{ github.repository }} as the project's
+            qa-reviewer (see .claude/agents/qa-reviewer.md): correctness and security first, then SPEC.md
+            acceptance criteria, the OpenAPI contracts in contracts/, and the Definition of Done in CLAUDE.md.
+            Post findings as inline comments with concrete failure scenarios, ranked by severity, then one summary
+            comment with a verdict. If the PR is clean, say so briefly. Don't pad with nits.
+          claude_args: --max-turns 30
