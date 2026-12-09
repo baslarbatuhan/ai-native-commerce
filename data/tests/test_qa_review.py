@@ -437,3 +437,79 @@ def test_fake_guard_sees_through_dot_dot(
     )
     assert code == 1
     assert "refusing to write fake translations" in capsys.readouterr().err
+
+
+# --- garbled romanised-Japanese jewelry names -----------------------------------------------------
+
+# One real ABO name (shortened) per jewelry term. Each term must be committed and must hit its
+# name on its own, so dropping any term from categories.yaml fails here.
+GARBLED_JEWELRY = [
+    ("[find] amazon collection", "[Find] Amazon Collection K White"),
+    ("amazon collection (find)", "Amazon Collection (Find) Platinum"),
+    ("amazon collection amazon collection", "Amazon Collection Amazon Collection rabunottoringu"),
+    ("akoyapa", "AJC Collection akoyapa-ru Ring"),
+    ("bikkuzirukoniaakusento", "Set AAA kyu-bikkuzirukoniaakusento (6 cttw)"),
+    ("bikkuzirukoniapuratinasiruba", "Collection kyu-bikkuzirukoniapuratinasiruba-ringu"),
+    ("bikkuzirukoniasiruba", "Collection kyu-bikkuzirukoniasiruba-nekkuresu"),
+    ("buresuretto", "iero-go-rudosutoresuhuri-buresuretto &, Anklets"),
+    ("daiyamondopuratinaburesuretto", "AJC Collection daiyamondopuratinaburesuretto (Total 1.00"),
+    ("daiyamondopuratinanekkuresu", "AJC Collection daiyamondopuratinanekkuresu (0.15 CT)"),
+    ("daiyamondopuratinapiasu", "AJC Collection daiyamondopuratinapiasu (Total 0.20"),
+    ("daiyamondopuratinaringu", "AJC Collection daiyamondopuratinaringu (0.50 CT)"),
+    (
+        "daiyamondopuratinarongunekkuresu",
+        "AJC Collection daiyamondopuratinarongunekkuresu (Total 1.00",
+    ),
+    (
+        "howaitodaiyamondopendantoiyaringu",
+        "Sterling Silver and howaitodaiyamondopendantoiyaringu (1/3Cttw",
+    ),
+    ("howaitogo", "Diamond K18 howaitogo-rudopiasu"),
+    ("hunekkuresu", "messe-zimoti-hunekkuresu Hard Natural"),
+    ("hupiasu", "iero-go-rudori-humoti-hupiasu 5201 – 0700"),
+    ("iero-go-rudodezainburesuretto", "Collection K10 iero-go-rudodezainburesuretto 5501 – 1541"),
+    ("iero-go-rudoraundodaiyamondoringu", "10 K iero-go-rudoraundodaiyamondoringu (1/10Cttw"),
+    ("jemusuto", "& marutikara-jemusuto-n Flower"),
+    (
+        "kurisutaruerementobotansutaddoiyaringu",
+        "Crystal rohu suki-kurisutaruerementobotansutaddoiyaringu",
+    ),
+    ("kurutye", "1.5 mm supa-kurutye-n, 3 mm"),
+    ("nekkuresu", 'bi-zutyo-ka-nekkuresu, 12 " 4"'),
+    ("piasu", "rubi-puratinasiruba-piasu 0761 – 0179"),
+    ("pinkugo", "Diamond K18 pinkugo-rudopiasu"),
+    (
+        "purinsesukattoburaidarusettouxedyingubando",
+        "and purinsesukattoburaidarusettouxedyingubando , sliver",
+    ),
+    ("ringusiruba", "Collection suta-ringusiruba-pa-puru"),
+    ("rudonekkuresu", "K10 pinkugo-rudonekkuresu (0.20 CT)"),
+    ("rudonekotya", "K10 iero-go-rudonekotya-mupiasu"),
+    ("rudopiasu", "K18 iero-go-rudopiasu (11 mm)"),
+]
+
+
+@pytest.mark.parametrize(("term", "name"), GARBLED_JEWELRY)
+def test_each_jewelry_term_excludes_its_garbled_name(term: str, name: str) -> None:
+    assert term in COMMITTED.excluded_name_terms("jewelry/rings")
+    assert select.name_excluded(name, (term,))
+
+
+def test_every_committed_jewelry_term_has_an_example() -> None:
+    assert sorted(t for t, _ in GARBLED_JEWELRY) == sorted(COMMITTED.excluded_name_terms("jewelry"))
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Amazon Collection Sterling Silver Birthstone Halo Heart Stud Earrings Ruby",
+        "[Collection] Amazon Collection Sterling Silver Slide Initia Lene Pendant Necklace",
+        "[Amazon Collection] Amazon Collection (AMBZO) Pt900 Dancing Stone Necklace",
+        "AJC Collection Diamond K18 Yellow Gold Heart Motif Ring",
+        "[An AJC Collection] an AJC Collection Diamond K10 White Gold Bird Motif Earrings 0212",
+        "[An AJC Collection] an AJC Collection k18wg Diamond Earrings ajp04wg",
+        "(white-gold, 0.13 carats) - 10k White Gold Princess Diamond Stud Earrings",
+    ],
+)
+def test_readable_collection_names_are_kept(name: str) -> None:
+    assert not select.name_excluded(name, COMMITTED.excluded_name_terms("jewelry/earrings"))

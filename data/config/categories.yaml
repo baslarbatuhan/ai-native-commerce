@@ -115,11 +115,23 @@ roots:
   - key: jewelry
     name: {en: Jewelry, tr: Takı}
     price: {min: "399.90", max: "14999.90"}
-    # "[Find] Amazon Collection ..." names carry garbled romanised Japanese ("ringusiruba", "kuriakyu-...").
-    # Only that bracketed form is excluded (169 eligible items, all starting "[Find] Amazon Collection"):
-    # "Amazon Collection" itself is a store brand like Amazon Basics, so readable "Amazon Collection ..."
-    # names stay. All jewelry leaves inherit root terms.
-    excluded_name_terms: ["[find] amazon collection"]
+    # Garbled romanised-Japanese names only (all jewelry leaves inherit root terms). "Amazon Collection" and
+    # "AJC Collection" are store brands like Amazon Basics: readable names with them stay.
+    # - Name forms: "[Find] Amazon Collection ...", "Amazon Collection (Find) ...",
+    #   "Amazon Collection Amazon Collection ..." (each hit checked: garbled names only).
+    # - Romanised words (whole words, also after a hyphen), e.g. nekkuresu = necklace, piasu = pierced
+    #   earrings, ringusiruba = ring/sterling silver, howaitogo-/pinkugo- = white/pink gold. Listed once
+    #   from a scan of the pinned ABO listings ("[An AJC Collection] ..." and a few others); each word
+    #   hits no readable name. ABO is SHA-pinned, so the list is complete for this dataset.
+    excluded_name_terms: [
+      "[find] amazon collection", "amazon collection (find)", "amazon collection amazon collection",
+      akoyapa, bikkuzirukoniaakusento, bikkuzirukoniapuratinasiruba, bikkuzirukoniasiruba, buresuretto,
+      daiyamondopuratinaburesuretto, daiyamondopuratinanekkuresu, daiyamondopuratinapiasu,
+      daiyamondopuratinaringu, daiyamondopuratinarongunekkuresu, howaitodaiyamondopendantoiyaringu,
+      howaitogo, hunekkuresu, hupiasu, iero-go-rudodezainburesuretto, iero-go-rudoraundodaiyamondoringu,
+      jemusuto, kurisutaruerementobotansutaddoiyaringu, kurutye, nekkuresu, piasu, pinkugo,
+      purinsesukattoburaidarusettouxedyingubando, ringusiruba, rudonekkuresu, rudonekotya, rudopiasu,
+    ]
     product_types: [FINERING, RING, FASHIONRING, FINEEARRING, EARRING, FINENECKLACEBRACELETANKLET, FASHIONNECKLACEBRACELETANKLET, NECKLACE, BRACELET]
     leaves:
       - key: rings

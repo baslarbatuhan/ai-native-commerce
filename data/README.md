@@ -80,7 +80,7 @@ Every rule below is narrow and tested; T4's `seed/NOTICE.md` lists them as modif
   | `kitchen-dining/cookware` | grill cover, barbecue cover, bbq cover | grill covers filed under `SAUTE_FRY_PAN` |
   | `kitchen-dining/drinkware` | feeder, waterer | pet feeders filed under `BOTTLE` |
   | `bed-bath/home-textiles` | finial, curtain rod, shower rod | curtain hardware (curtains stay) |
-  | `jewelry` (all leaves) | [find] amazon collection | "[Find] Amazon Collection …" names with garbled romanised Japanese; readable "Amazon Collection …" names stay (a store brand, like Amazon Basics) |
+  | `jewelry` (all leaves) | [find] amazon collection, amazon collection (find), amazon collection amazon collection, plus 27 romanised-Japanese words (nekkuresu, piasu, ringusiruba, howaitogo, pinkugo, …; full list in `categories.yaml`) | names with garbled romanised Japanese (284 eligible items, incl. the "[An AJC Collection]" family); readable "Amazon Collection …"/"AJC Collection …" names stay (store brands, like Amazon Basics) |
   | `beauty-personal-care/skin-care` | whitening, lightening, fairness | skin whitening products |
   | `sports-outdoors/sports-gear` | amazon gear, t-shirt, tee shirt, polo, hat | Amazon Gear apparel |
 
