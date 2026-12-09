@@ -1,5 +1,5 @@
 # Runs on every commit (`task setup` installs the hook) and in CI (`task lint`).
-# Language-specific hooks (Spotless, prettier, eslint) are added with the services that need them.
+# Language-specific hooks (prettier, eslint) are added with the services that need them.
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -36,3 +36,15 @@ repos:
     rev: v1.7.12
     hooks:
       - id: actionlint
+
+  - repo: local
+    hooks:
+      # Formats the whole commerce source tree with Spotless (SPEC §6). Changed files fail the commit;
+      # re-stage them and commit again. CI skips this hook in `repo-checks` (SKIP=commerce-spotless)
+      # because the `commerce` job runs `spotless:check` as part of `mvnw verify`.
+      - id: commerce-spotless
+        name: commerce spotless (task commerce:format)
+        entry: mise exec -- task commerce:format
+        language: system
+        files: ^services/commerce/src/.*\.java$
+        pass_filenames: false

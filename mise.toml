@@ -17,6 +17,13 @@ kubectl = "1.37.3"
 helm = "4.3.3"
 terraform = "1.17.3"
 
+# Language servers for the Claude Code LSP plugins (SPEC §6)
+# jdtls has no mise registry entry, so it is pinned through the http backend. The URL embeds the
+# milestone build timestamp, so bumps are manual: take the file name and the .sha256 file from
+# https://download.eclipse.org/jdtls/milestones/<version>/. jdtls 1.64 needs Java 25+ and Python 3.9+
+# for its launcher (both pinned above).
+"http:jdtls" = { version = "1.64.0", url = "https://download.eclipse.org/jdtls/milestones/1.64.0/jdt-language-server-1.64.0-202612071418.tar.gz", bin_path = "bin", checksum = "sha256:3621cbc4649c676873676bfde8bcf07bf3ed08da19e04bd98ab8aff5debdf6fd" }
+
 # Quality & knowledge tooling
 ruff = "0.17.6"
 "pipx:pre-commit" = "4.7.0"

@@ -12,6 +12,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # jdtls (mise.toml) is only for the local Claude Code LSP plugin; CI never needs the 50 MB download.
+  MISE_DISABLE_TOOLS: http:jdtls
+
 jobs:
   repo-checks:
     name: Lint & repo tests
@@ -35,8 +39,89 @@ jobs:
 
       - name: Lint
         run: task lint
+        env:
+          # Spotless runs in the commerce job (`mvnw verify`), with the Maven cache.
+          SKIP: commerce-spotless
 
       - name: Tests
-        run: task test
+        # Repo-level tests only: each service suite runs in its own job.
+        run: task test:repo
 
-  # Service jobs (commerce, ai, storefront, images) are added by the increments that create them.
+  contracts:
+    name: Contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      MISE_ENABLE_TOOLS: node,task
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: jdx/mise-action@v5
+        with:
+          install: true
+          cache: true
+          cache_key_prefix: mise-contracts
+
+      - name: Cache npm (Redocly CLI)
+        uses: actions/cache@v6
+        with:
+          path: ~/.npm
+          key: npm-redocly-${{ runner.os }}-${{ hashFiles('Taskfile.yml') }}
+
+      - name: Lint OpenAPI contracts
+        run: task contracts:lint
+
+  commerce:
+    name: Commerce service
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      MISE_ENABLE_TOOLS: java,task
+      MAVEN_ARGS: --batch-mode --no-transfer-progress
+    steps:
+      - uses: actions/checkout@v7
+
+      # Every step below is guarded, so this job is a no-op until services/commerce exists (increment 1.1, T3).
+      - name: Skip notice
+        if: hashFiles('services/commerce/pom.xml') == ''
+        run: echo "::notice::services/commerce/pom.xml does not exist yet; nothing to build."
+
+      - uses: jdx/mise-action@v5
+        if: hashFiles('services/commerce/pom.xml') != ''
+        with:
+          install: true
+          cache: true
+          cache_key_prefix: mise-commerce
+
+      - name: Cache Maven repository
+        if: hashFiles('services/commerce/pom.xml') != ''
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ hashFiles('services/commerce/pom.xml') }}
+          restore-keys: maven-${{ runner.os }}-
+
+      - name: Check that mvnw is executable
+        if: hashFiles('services/commerce/pom.xml') != ''
+        run: |
+          if [ ! -x services/commerce/mvnw ]; then
+            echo "::error file=services/commerce/mvnw::mvnw is not executable. Run: git update-index --chmod=+x services/commerce/mvnw"
+            exit 1
+          fi
+
+      - name: Test (unit, Testcontainers ITs, Spotless check)
+        if: hashFiles('services/commerce/pom.xml') != ''
+        run: task commerce:test
+
+      - name: Upload test reports
+        if: failure() && hashFiles('services/commerce/pom.xml') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: commerce-test-reports
+          path: |
+            services/commerce/target/surefire-reports/
+            services/commerce/target/failsafe-reports/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Service jobs (ai, storefront, images) are added by the increments that create them.
