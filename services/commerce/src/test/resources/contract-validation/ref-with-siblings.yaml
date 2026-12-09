@@ -1,0 +1,22 @@
+# Test fixture for ContractValidationTest: a $ref with a sibling constraint (legal in OpenAPI 3.1).
+openapi: 3.1.1
+info:
+  title: ref with siblings fixture
+  version: 0.0.0
+paths:
+  /things:
+    get:
+      operationId: getThing
+      parameters:
+        - name: q
+          in: query
+          schema:
+            $ref: '#/components/schemas/Text'
+            maxLength: 10
+      responses:
+        '200':
+          description: ok
+components:
+  schemas:
+    Text:
+      type: string

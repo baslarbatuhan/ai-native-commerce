@@ -34,6 +34,12 @@ management:
   tracing:
     sampling:
       probability: 1.0
+  otlp:
+    metrics:
+      export:
+        # OTel semantic conventions measure durations in seconds (http.server.request.duration, unit "s"), like the
+        # Python OTel SDK of the ai-service; Micrometer's OTLP default is milliseconds.
+        base-time-unit: seconds
   opentelemetry:
     otlp:
       # Base OTLP/HTTP endpoint; Boot appends /v1/traces, /v1/metrics and /v1/logs. OTEL_EXPORTER_OTLP_ENDPOINT overrides it.
