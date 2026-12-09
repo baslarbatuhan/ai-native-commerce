@@ -13,6 +13,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -115,6 +117,25 @@ class ProductUpsertedPayloadV1Test {
                 .containsExactlyInAnyOrder("/highlights/empty", "/images/0/alt", "/attributes/color/de", "/extra");
     }
 
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "{\"allOf\": [{\"properties\": {\"a\": {}}}]}",
+                "{\"oneOf\": [{\"properties\": {\"a\": {}}}]}",
+                "{\"anyOf\": [{\"properties\": {\"a\": {}}}]}",
+                "{\"patternProperties\": {\"^a$\": {}}}",
+                "{\"properties\": {\"a\": {\"$ref\": \"#/$defs/A\"}}, \"$defs\": {\"A\": {\"oneOf\": [{}]}}}",
+                "{\"properties\": {\"a\": {\"type\": \"array\"}}}"
+            })
+    void theStrictnessWalkFailsFastOnSchemasItCannotFollow(String schemaJson) {
+        JsonNode schema = json.readTree(schemaJson);
+        JsonNode payload = json.readTree("{\"a\": [{\"b\": 1}]}");
+
+        assertThatThrownBy(() -> walk(payload, schema, schema, "", new ArrayList<>()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageMatching("(?s).*(uses '|has no 'items').*");
+    }
+
     @Test
     void refusesACategoryThatIsNotTheProducts() throws Exception {
         Product product =
@@ -141,12 +162,44 @@ class ProductUpsertedPayloadV1Test {
         return undeclared;
     }
 
+    /**
+     * Schema keywords the walk cannot follow. Members they declare would be reported as undeclared, or members they
+     * forbid would be missed, so the walk fails instead of silently becoming weaker (e.g. for a future v2 schema).
+     */
+    private static final List<String> UNSUPPORTED_KEYWORDS = List.of(
+            "allOf",
+            "anyOf",
+            "oneOf",
+            "not",
+            "if",
+            "then",
+            "else",
+            "patternProperties",
+            "dependentSchemas",
+            "unevaluatedProperties",
+            "unevaluatedItems",
+            "prefixItems",
+            "$dynamicRef");
+
     private static void walk(JsonNode instance, JsonNode schema, JsonNode root, String pointer, List<String> out) {
-        JsonNode resolved = schema;
+        JsonNode resolved = supported(schema, pointer);
         while (resolved.has("$ref")) {
             String ref = resolved.get("$ref").asString();
             assertThat(ref).as("local $ref").startsWith("#/");
-            resolved = root.at(ref.substring(1));
+            for (String sibling : List.of("properties", "additionalProperties", "items")) {
+                if (resolved.has(sibling)) {
+                    throw new IllegalStateException("Schema at " + pointer + " has '" + sibling
+                            + "' next to '$ref'; the strictness walk only follows one of them");
+                }
+            }
+            JsonNode target = root.at(ref.substring(1));
+            if (target.isMissingNode()) {
+                throw new IllegalStateException("Unresolvable $ref " + ref + " at " + pointer);
+            }
+            resolved = supported(target, pointer);
+        }
+        if (instance.isArray() && !instance.isEmpty() && !resolved.path("items").isObject()) {
+            throw new IllegalStateException("Array at " + pointer + " has no 'items' schema to walk into");
         }
         if (instance.isObject()) {
             JsonNode properties = resolved.path("properties");
@@ -162,13 +215,21 @@ class ProductUpsertedPayloadV1Test {
                 }
             }
         } else if (instance.isArray()) {
-            JsonNode items = resolved.path("items");
+            JsonNode items = resolved.get("items");
             for (int i = 0; i < instance.size(); i++) {
-                if (items.isObject()) {
-                    walk(instance.get(i), items, root, pointer + "/" + i, out);
-                }
+                walk(instance.get(i), items, root, pointer + "/" + i, out);
             }
         }
+    }
+
+    private static JsonNode supported(JsonNode schema, String pointer) {
+        for (String keyword : UNSUPPORTED_KEYWORDS) {
+            if (schema.has(keyword)) {
+                throw new IllegalStateException("Schema for " + (pointer.isEmpty() ? "/" : pointer) + " uses '"
+                        + keyword + "', which the strictness walk does not support; extend the walk first");
+            }
+        }
+        return schema;
     }
 
     /** Simulates what persisting does to the version (assigned by Hibernate on persist and bumped on update). */
