@@ -148,7 +148,9 @@ def test_rule_text() -> None:
         check(make_record("B0TXT00002", bullets=("Same", "same"))) == select.TOO_LITTLE_TEXT
     )  # deduped
     with_description = make_record(
-        "B0TXT00003", bullets=("Only one bullet",), description="<p>A description.</p>"
+        "B0TXT00003",
+        bullets=("Only one bullet",),
+        description="<p>A description of the product.</p>",
     )
     assert isinstance(check(with_description), select.Listing)
 

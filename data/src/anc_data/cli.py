@@ -95,6 +95,11 @@ def cmd_profile(args: argparse.Namespace) -> None:
     _log(f"profile written to {args.out} in {time.monotonic() - started:.1f} s")
 
 
+def _same_path(a: Path, b: Path) -> bool:
+    """Path equality that survives case differences on Windows, symlinks and ``..`` segments."""
+    return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
+
+
 def _translator(kind: str) -> Translator:
     if kind == "fake":
         return FakeTranslator()
@@ -103,7 +108,7 @@ def _translator(kind: str) -> Translator:
 
 def cmd_build(args: argparse.Namespace) -> None:
     out_dir: Path = args.out.resolve()
-    if args.translator == "fake" and out_dir == DEFAULT_SEED_DIR.resolve():
+    if args.translator == "fake" and _same_path(out_dir, DEFAULT_SEED_DIR):
         raise CliError(
             "refusing to write fake translations to data/seed; pass --out (e.g. data/out/fake)"
         )

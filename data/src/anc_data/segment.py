@@ -69,7 +69,8 @@ def _pieces(text: str, cuts: list[int]) -> list[Segment]:
     return out
 
 
-def _is_abbreviation(text: str, punct_end: int) -> bool:
+def is_abbreviation(text: str, punct_end: int) -> bool:
+    """True when the word ending at ``punct_end`` (just after its ".") is a known abbreviation."""
     start = text.rfind(" ", 0, punct_end) + 1
     word = text[start:punct_end].lstrip("(\"'")
     return word.casefold() in _ABBREVIATIONS or bool(_INITIAL.match(word))
@@ -81,7 +82,7 @@ def _sentence_cuts(text: str) -> list[int]:
         ws_end = match.end(1)
         if ws_end >= len(text):
             break
-        if _is_abbreviation(text, match.start() + 1) or text[ws_end].islower():
+        if is_abbreviation(text, match.start() + 1) or text[ws_end].islower():
             continue
         cuts.append(ws_end)
     return cuts

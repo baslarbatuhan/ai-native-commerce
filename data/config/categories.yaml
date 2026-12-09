@@ -7,6 +7,9 @@
 #   supplements), FOOD_SERVICE_SUPPLY (commercial foil, gloves).
 # - Price bounds are quoted strings ending in 9.90 (parsed with Decimal; unquoted numbers are rejected).
 # - home-decor's TR name is "Dekorasyon", not "Ev Dekorasyonu": that slug belongs to the commerce sample catalog.
+# - excluded_name_terms (root or leaf) drop listings whose casefolded name contains a term as whole
+#   words (a plural s/es allowed; punctuation kept, so "curtain rod" does not hit "curtain, Rod pocket").
+#   Each term was checked against the real names so that it does not remove good items.
 # - 8th root: sports-outdoors, the first in the plan's preference order with >= 250 eligible items (profile).
 selection:
   version: anc-select-v1
@@ -80,6 +83,8 @@ roots:
       - key: home-textiles
         name: {en: Bath & Home Textiles, tr: Banyo ve Ev Tekstili}
         product_types: [HOME_BED_AND_BATH]
+        # Curtain/shower rods and finials are hardware; curtains (incl. "Rod pocket" ones) stay.
+        excluded_name_terms: [finial, curtain rod, shower rod]
 
   - key: kitchen-dining
     name: {en: Kitchen & Dining, tr: Mutfak ve Yemek}
@@ -89,12 +94,16 @@ roots:
       - key: cookware
         name: {en: Cookware, tr: Tencere ve Tavalar}
         product_types: [SAUTE_FRY_PAN, DUTCH_OVENS]
+        # Grill/BBQ covers are filed under SAUTE_FRY_PAN; grill pans stay.
+        excluded_name_terms: [grill cover, barbecue cover, bbq cover]
       - key: tableware
         name: {en: Tableware, tr: Sofra Gereçleri}
         product_types: [DISHWARE_BOWL, DISHWARE_PLATE, DISHWARE_PLACE_SETTING, FLATWARE, PLACEMAT]
       - key: drinkware
         name: {en: Drinkware, tr: Bardak ve Şişeler}
         product_types: [DRINKING_CUP, BOTTLE]
+        # Pet feeders and waterers ("Food & Water Feeder") are filed under BOTTLE.
+        excluded_name_terms: [feeder, waterer]
       - key: kitchen-tools
         name: {en: Kitchen Tools & Storage, tr: Mutfak Aletleri ve Saklama}
         product_types: [KITCHEN, JAR]
@@ -106,6 +115,9 @@ roots:
   - key: jewelry
     name: {en: Jewelry, tr: Takı}
     price: {min: "399.90", max: "14999.90"}
+    # "[Find] Amazon Collection ..." names carry garbled romanised Japanese; the decision removes every
+    # "Amazon Collection" name (store neutrality). All jewelry leaves inherit root terms.
+    excluded_name_terms: [amazon collection]
     product_types: [FINERING, RING, FASHIONRING, FINEEARRING, EARRING, FINENECKLACEBRACELETANKLET, FASHIONNECKLACEBRACELETANKLET, NECKLACE, BRACELET]
     leaves:
       - key: rings
@@ -126,6 +138,8 @@ roots:
       - key: skin-care
         name: {en: Skin Care, tr: Cilt Bakımı}
         product_types: [SKIN_MOISTURIZER, SUNSCREEN, SKIN_CLEANING_WIPE]
+        # Skin whitening/lightening products. Teeth whitening (personal-care leaf) is not affected.
+        excluded_name_terms: [whitening, lightening, fairness]
       - key: bath-body
         name: {en: Bath & Body, tr: Vücut Bakımı}
         product_types: [SKIN_CLEANING_AGENT]
@@ -147,3 +161,6 @@ roots:
       - key: sports-gear
         name: {en: Sports & Outdoor Gear, tr: Spor ve Outdoor Ekipmanları}
         product_types: [SPORTING_GOODS, OUTDOOR_RECREATION_PRODUCT]
+        # Amazon Gear apparel (all of it is named "Amazon Gear ..."); the other terms only hit Amazon Gear
+        # items in ABO today. Sports apparel of other brands (yoga pants, swimwear, socks) stays.
+        excluded_name_terms: [amazon gear, t-shirt, tee shirt, polo, hat]

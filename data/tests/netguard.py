@@ -1,8 +1,8 @@
 """Socket-level network guard shared by conftest.py and the subprocess sitecustomize.py.
 
-Patching ``socket.socket.connect`` and ``socket.create_connection`` blocks every library (urllib,
-http.client, third-party clients) at the lowest level, so no test can reach the network whatever it
-imports.
+Patching ``socket.socket.connect``, ``socket.create_connection`` and ``socket.getaddrinfo`` (DNS)
+blocks every library (urllib, http.client, third-party clients) at the lowest level, so no test can
+reach the network whatever it imports.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ def install() -> None:
     socket.socket.connect = _blocked  # type: ignore[method-assign]
     socket.socket.connect_ex = _blocked  # type: ignore[method-assign]
     socket.create_connection = _blocked  # type: ignore[assignment]
+    socket.getaddrinfo = _blocked  # type: ignore[assignment]
 
 
 # Source of the sitecustomize.py that subprocess tests put on PYTHONPATH. Kept self-contained (no
@@ -38,4 +39,5 @@ def _blocked(*_args, **_kwargs):
 socket.socket.connect = _blocked
 socket.socket.connect_ex = _blocked
 socket.create_connection = _blocked
+socket.getaddrinfo = _blocked
 """

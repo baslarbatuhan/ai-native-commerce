@@ -42,32 +42,34 @@ pyright relies on); do not switch to a setuptools editable finder or set `tool.u
 
 ## Rules
 
-- **Tests never touch the network or the model.** `tests/conftest.py` patches `socket.socket.connect` and
-  `socket.create_connection`; subprocess tests get the same guard through a `sitecustomize.py` on `PYTHONPATH`.
-  Fixtures are synthetic ABO-shaped files written by the tests (`tests/abo_fixtures.py`,
-  `tests/pipeline_fixtures.py`).
+- **Tests never touch the network or the model.** `tests/conftest.py` patches `socket.socket.connect`,
+  `socket.create_connection` and `socket.getaddrinfo`; subprocess tests get the same guard through a
+  `sitecustomize.py` on `PYTHONPATH`. Fixtures are synthetic ABO-shaped files written by the tests
+  (`tests/abo_fixtures.py`, `tests/pipeline_fixtures.py`).
 - **Determinism.** Every choice is decided by a SHA-256 rank (`select.py`): record rank picks one record per
-  `item_id` (amazon.com records first), item rank orders items per root (variants, quotas, SKU collisions). Never
-  depend on input, set or dict order; sort before output; listing files are read in `sources.yaml` order. The
-  e2e test builds with `PYTHONHASHSEED=0` and `=1` and compares bytes.
-- **Money is `Decimal`** in an explicit `localcontext(prec=28)`; `Decimal.ln()/exp()` only, never float math.
-  Format with `format(d, "f")`. Prices are TRY only (ADR-0006). The price/stock golden tests must stay green.
+  `item_id` among its **eligible** records only (an ineligible amazon.com record never hides a good record of
+  the same item), amazon.com records first, then the smallest record rank; item rank orders items per root
+  (variants, quotas, SKU collisions); the EN/TR name pairing in `profile.py` uses `pair_rank` (documented
+  there; T4's eval pairing must reuse it). Never depend on input, set or dict order; sort before output;
+  listing files are read in `sources.yaml` order. The e2e test builds with `PYTHONHASHSEED=0` and `=1` and
+  compares bytes.
+- **Money is `Decimal`** in a fresh `localcontext(Context(prec=28, rounding=ROUND_HALF_EVEN))`, never the
+  caller's context; `Decimal.ln()/exp()` only, never float math. Format with `format(d, "f")`. Prices are
+  TRY only (ADR-0006). The price/stock golden tests must stay green.
 - **Encoding and locale.** Open every file with `encoding="utf-8"`; write JSON and Markdown as bytes with `\n`
   (`assemble.render_json`, `assemble.write_bytes_atomic`). No locale-dependent calls. Never change the case of
   Turkish text (`"İ".lower()` is two code points); English-only keys use `casefold()`.
 - **Generated files are hook-clean**: LF only, no trailing whitespace, exactly one final newline
   (`tests/test_writers.py` checks every writer). Otherwise pre-commit rewrites them and a rerun dirties git.
-- **Store neutrality (names, bullets, brands).** Narrow, tested rules in `clean.py`; don't widen them without a
-  decision:
-  - names: a leading `Amazon Brand -/–/—` or `[Amazon Brand]` (any spacing, optional dash) is removed;
-  - bullets that are only a brand tagline (`An Amazon Brand`, `Amazon Brand`, `by Amazon`; case and trailing
-    punctuation ignored) are dropped, and the existing eligibility rules then apply unchanged;
-  - brands: `<X> by Amazon` / `<X> by Amazon.com` becomes `<X>` (X non-empty). `Amazon Basics`,
-    `AmazonBasics` and `Amazon Essentials` are real brand values and stay as they are. Brands are never
-    translated.
-- **Name exclusions are config, not code**: a leaf's `excluded_name_terms` in `config/categories.yaml` (e.g.
-  vacuum cleaners under `kitchen-dining/kitchen-tools`) match a casefolded name at a word start. Keep the
-  phrases specific (`vacuum cleaner`, not `vacuum`, which would hit vacuum-insulated mugs).
+- **Content rules are narrow, tested and decided by the owner/coordinator**; don't widen them without a
+  decision. The full list (it is what T4's `NOTICE.md` "modifications" cites) is in `README.md`, section
+  "Modifications to the ABO text". Code: `clean.py` (text, names, bullets, descriptions, brands) and
+  `select.py` (eligibility, refurbished, name exclusions).
+- **Name exclusions are config, not code**: `excluded_name_terms` on a root (inherited by its leaves) or a
+  leaf in `config/categories.yaml`. A term matches the casefolded, whitespace-collapsed name as whole words
+  (plural `s`/`es` allowed; punctuation kept). Check every new term against the real names first and keep it
+  specific (`vacuum cleaner`, not `vacuum`, which would hit vacuum-insulated mugs; `curtain rod` does not hit
+  "curtain, Rod pocket").
 - **`slugs.py` is a port of commerce's `Slugger`**
   (`services/commerce/src/main/java/com/ainativecommerce/commerce/catalog/internal/Slugger.java`). Change both
   together and copy new golden cases from `SluggerTest` into `tests/test_slugs.py`.

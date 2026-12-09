@@ -47,17 +47,45 @@ Run them through Task (`task data:profile`, `task data:validate`, …) or by han
   at least one image in `images.csv.gz`, at least 2 English bullets or a description, a mapped product type
   (`CELLULAR_PHONE_CASE` excluded), and a SKU (`item_id` uppercased, non-alphanumerics removed) matching
   `^[A-Z0-9]{3,40}$`.
-- One record per item (amazon.com first, then the smallest record rank), at most 2 items per variant key, 250 per
-  root split evenly over its leaves (shortfalls refilled by item rank). A root below 200 fails the build.
-- A leaf may list `excluded_name_terms` in `config/categories.yaml`; `kitchen-dining/kitchen-tools` uses them to
-  keep ABO's vacuum cleaners and dust bags (product type `KITCHEN`) out, while vacuum-insulated mugs stay.
+- One record per item, chosen among the item's **eligible** records only (amazon.com first, then the smallest
+  record rank), at most 2 items per variant key, 250 per root split evenly over its leaves (shortfalls
+  refilled by item rank). A root below 200 fails the build.
+- Listings whose name contains `(Renewed)` or `(Refurbished)` are never selected (a new-goods store).
+- Roots and leaves may list `excluded_name_terms` in `config/categories.yaml` (see below).
 
-## Store-neutral text
+## Modifications to the ABO text
 
-- Names lose a leading `Amazon Brand -/–/—` or `[Amazon Brand]` prefix.
-- Bullets that only say `An Amazon Brand`, `Amazon Brand` or `by Amazon` are dropped.
-- Brands of the form `<X> by Amazon(.com)` become `<X>`. `Amazon Basics`, `AmazonBasics` and
-  `Amazon Essentials` are brand names and stay unchanged. Brands are never translated (ADR-0005).
+Every rule below is narrow and tested; T4's `seed/NOTICE.md` lists them as modifications.
+
+- **All text:** HTML entities decoded (`&amp;`, `&eacute;`, `&quot;`); control and format characters
+  (zero-width, soft hyphen, bidi controls, BOM) removed; NFC; whitespace collapsed; leading bullet markers
+  stripped; values containing URLs dropped; case never changed.
+- **Names:** every standalone `Amazon Brand` phrase (also `[Amazon Brand]`, `(Amazon Brand)`) is removed with
+  its adjacent separator (`-`, `–`, `—`, `:`, `|`), e.g. `Amazon Brand: Red Wagon …` → `Red Wagon …`,
+  `Solimo Amazon Brand Flask` → `Solimo Flask`; cut at 200 characters at a word boundary.
+- **Brands:** the same `Amazon Brand` rule (`Amazon Brand - Solimo` → `Solimo`), then `<X> by Amazon(.com)` →
+  `<X>`. `Amazon Basics`, `AmazonBasics` and `Amazon Essentials` are brand names and stay unchanged. Brands
+  are never translated (ADR-0005).
+- **Bullets:** brand taglines (`An Amazon Brand`, `Amazon Brand`, `by Amazon`) and provenance-only bullets
+  (`Imported`, `Domestic`, `Made in <place>`) are dropped (case and trailing punctuation ignored); at most 5,
+  deduped, each ≤ 300 characters cut at a sentence end (never inside `2.5` or after `approx.`).
+- **Descriptions:** HTML to text; dropped when a placeholder (`nan`, `none`, `null`), a brand tagline, shorter
+  than 20 characters, or repeating the bullets; ≤ 1,000 characters at a sentence end. A dropped description
+  never counts toward eligibility.
+- **Name exclusions** (`excluded_name_terms`, whole-word match, checked against the real names):
+
+  | Category | Terms | Why |
+  |---|---|---|
+  | `kitchen-dining/kitchen-tools` | vacuum cleaner, vacuum dust bag, robot vacuum, wet and dry vacuum | vacuum cleaners filed under `KITCHEN` |
+  | `kitchen-dining/cookware` | grill cover, barbecue cover, bbq cover | grill covers filed under `SAUTE_FRY_PAN` |
+  | `kitchen-dining/drinkware` | feeder, waterer | pet feeders filed under `BOTTLE` |
+  | `bed-bath/home-textiles` | finial, curtain rod, shower rod | curtain hardware (curtains stay) |
+  | `jewelry` (all leaves) | amazon collection | "[Find] Amazon Collection" names with garbled romanised Japanese |
+  | `beauty-personal-care/skin-care` | whitening, lightening, fairness | skin whitening products |
+  | `sports-outdoors/sports-gear` | amazon gear, t-shirt, tee shirt, polo, hat | Amazon Gear apparel |
+
+- **Excluded entirely:** `CELLULAR_PHONE_CASE`; `(Renewed)`/`(Refurbished)` listings; unmapped product types.
+- **Generated:** prices and stock (synthetic, deterministic per SKU); Turkish text (local MT, T4).
 - Categories and the product types behind them: `config/categories.yaml`; the counts that justify them:
   `eval/abo-profile.md`.
 

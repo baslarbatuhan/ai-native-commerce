@@ -8,7 +8,7 @@ rounded and so platform independent, while float ``math.log``/``exp`` depend on 
 from __future__ import annotations
 
 import hashlib
-from decimal import ROUND_CEILING, Decimal, localcontext
+from decimal import ROUND_CEILING, ROUND_HALF_EVEN, Context, Decimal, localcontext
 
 CURRENCY = "TRY"
 PRECISION = 28
@@ -20,11 +20,15 @@ OUT_OF_STOCK_BELOW = 13  # first hash byte < 13 -> stock 0 (13/256 ~ 5.1%)
 MAX_STOCK = 120
 
 
+def _context() -> Context:
+    """A fresh context, independent of the caller's (no inherited rounding mode or traps)."""
+    return Context(prec=PRECISION, rounding=ROUND_HALF_EVEN)
+
+
 def fraction_for_sku(sku: str) -> Decimal:
     """u in [0, 1): the first 8 bytes of sha256("anc-price-v1:" + sku), big-endian, over 2**64."""
     digest = hashlib.sha256(b"anc-price-v1:" + sku.encode("ascii")).digest()
-    with localcontext() as ctx:
-        ctx.prec = PRECISION
+    with localcontext(_context()):
         return Decimal(int.from_bytes(digest[:8], "big")) / _TWO_64
 
 
@@ -42,8 +46,7 @@ def price_for_fraction(u: Decimal, lo: Decimal, hi: Decimal) -> Decimal:
     ``x = exp(ln(lo) + u * (ln(hi) - ln(lo)))``; step 10 below 1,000, 50 below 10,000, then 100;
     round up to a step, subtract 0.10, clamp. The result has exactly two decimals.
     """
-    with localcontext() as ctx:
-        ctx.prec = PRECISION
+    with localcontext(_context()):
         ln_lo = lo.ln()
         x = (ln_lo + u * (hi.ln() - ln_lo)).exp()
         step = _step(x)

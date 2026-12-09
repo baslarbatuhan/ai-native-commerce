@@ -5,6 +5,18 @@ Written to ``data/eval/abo-profile.md``.
 The profile is what ``config/categories.yaml`` is finalized from (plan 1.2 T3) and tells T4 which
 ``tr_TR`` pairing shape the MT eval must use. The report is deterministic (sorted, no timestamps)
 and written as UTF-8 bytes with LF line endings.
+
+EN/TR name pairing (reuse it for T4's eval pairing so both count the same pairs), per ``item_id``:
+
+- the TR name comes from one record: records whose own English name exists (same-record shape)
+  first, then the smallest ``pair_rank`` =
+  ``sha256("anc-mt-pair-v1:" + item_id + "|" + sha256(canonical record))``;
+- same-record shape: the English name of that same record; cross-record shape: the item's best
+  English name from another record, by tag preference (en_US, en_GB, other en_*), then
+  ``pair_rank``;
+- identical EN/TR names are untranslated references: counted, not paired.
+
+No choice depends on input order (tested with reversed input).
 """
 
 from __future__ import annotations
@@ -56,6 +68,16 @@ class Profile:
         return self.name_pairs_same_record + self.name_pairs_cross_record
 
 
+PAIR_VERSION = "anc-mt-pair-v1"
+
+
+def pair_rank(record: abo.Record) -> str:
+    """Tie-break of the EN/TR name pairing (module docstring); independent of input order."""
+    item = abo.item_id(record) or ""
+    canonical = hashlib.sha256(select.canonical(record).encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"{PAIR_VERSION}:{item}|{canonical}".encode()).hexdigest()
+
+
 def _variant_capped(stats: TypeStats, product_type: str) -> int:
     per_key: Counter[str] = Counter()
     kept = 0
@@ -85,9 +107,10 @@ def build_profile(
     name_tags: Counter[str] = Counter()
     rejections: Counter[str] = Counter()
     types: dict[str, TypeStats] = defaultdict(TypeStats)
-    english_name: dict[str, str] = {}  # item -> first cleaned English name, by preference rank
-    english_rank: dict[str, tuple[int, str]] = {}
-    tr_names: dict[str, tuple[str, bool]] = {}  # item -> (TR name, same record has English)
+    # item -> (key, English name): best English name of the item, by tag preference then pair rank.
+    english_best: dict[str, tuple[tuple[int, str, str], str]] = {}
+    # item -> (key, TR name, English name of the same record or None).
+    tr_best: dict[str, tuple[tuple[int, str], str, str | None]] = {}
     tr_records = tr_same = tr_bullets = tr_bullets_aligned = 0
     eligible_records: list[abo.Record] = []
 
@@ -104,19 +127,21 @@ def build_profile(
 
         en_tag = abo.english_tag(record, "item_name")
         en_name = clean.clean_text(abo.english_value(record, "item_name"))
-        if en_tag is not None and en_name is not None:
-            rank = abo.english_rank(en_tag)
-            if rank is not None and (item not in english_rank or rank < english_rank[item]):
-                english_rank[item] = rank
-                english_name[item] = en_name
         tr_name = next(
             (t for v in abo.tr_values(record, "item_name") if (t := clean.clean_text(v))), None
         )
+        rank = pair_rank(record) if en_name is not None or tr_name is not None else ""
+        tag_rank = abo.english_rank(en_tag) if en_tag is not None else None
+        if en_name is not None and tag_rank is not None:
+            en_key = (*tag_rank, rank)
+            if item not in english_best or en_key < english_best[item][0]:
+                english_best[item] = (en_key, en_name)
         if tr_name is not None:
             tr_records += 1
             tr_same += en_name is not None
-            if item not in tr_names or (en_name is not None and not tr_names[item][1]):
-                tr_names[item] = (tr_name, en_name is not None)
+            tr_key = (0 if en_name is not None else 1, rank)
+            if item not in tr_best or tr_key < tr_best[item][0]:
+                tr_best[item] = (tr_key, tr_name, en_name)
             tr_b = abo.tr_values(record, "bullet_point")
             en_b = abo.english_values(record, "bullet_point")
             if tr_b and en_b:
@@ -146,9 +171,10 @@ def build_profile(
     # item does (cross record). Identical EN/TR names are untranslated references and are counted,
     # not paired.
     pairs_same = pairs_cross = identical = cross_items = without_english = 0
-    for item in sorted(tr_names):
-        tr_name, same = tr_names[item]
-        en = english_name.get(item)
+    for item in sorted(tr_best):
+        _, tr_name, same_record_en = tr_best[item]
+        same = same_record_en is not None
+        en = same_record_en if same else english_best.get(item, (None, None))[1]
         if en is None:
             without_english += 1
             continue

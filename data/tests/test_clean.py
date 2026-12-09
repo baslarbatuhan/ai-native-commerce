@@ -100,7 +100,8 @@ def test_case_is_never_changed() -> None:
         ("Amazon Basics Microfiber Pillow", "Amazon Basics Microfiber Pillow"),
         ("AmazonBasics Kettle", "AmazonBasics Kettle"),
         ("Amazon Essentials Women's Tee", "Amazon Essentials Women's Tee"),
-        ("Amazon Brand Story", "Amazon Brand Story"),
+        # Changed on purpose (QA review): the standalone phrase is removed anywhere in a name.
+        ("Amazon Brand Story", "Story"),
     ],
 )
 def test_amazon_brand_prefix(raw: str, expected: str) -> None:
@@ -163,7 +164,9 @@ def test_description_nested_tags() -> None:
 def test_description_dropped_when_it_repeats_the_bullets() -> None:
     bullets = ["Soft cotton", "Machine washable"]
     assert clean.clean_description("<p>Soft cotton.</p><p>Machine washable</p>", bullets) is None
-    assert clean.clean_description("A different text.", bullets) == "A different text."
+    assert clean.clean_description("A different and longer text.", bullets) == (
+        "A different and longer text."
+    )
 
 
 def test_description_absent_or_empty_is_none() -> None:

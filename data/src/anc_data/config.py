@@ -153,6 +153,8 @@ class Root:
     price_min: Decimal
     price_max: Decimal
     leaves: tuple[Leaf, ...]
+    # Name exclusion terms that apply to every product of the root (and all its leaves).
+    excluded_name_terms: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -192,11 +194,15 @@ class Categories:
         raise KeyError(key)
 
     def excluded_name_terms(self, category_key: str) -> tuple[str, ...]:
-        """The name exclusion terms of a leaf (empty for roots and leaves without any)."""
+        """Name exclusion terms for a placement: the root's terms, then the leaf's."""
+        root_key = category_key.split("/", 1)[0]
         for root in self.roots:
-            for leaf in root.leaves:
-                if leaf.key == category_key:
-                    return leaf.excluded_name_terms
+            if root.key == root_key:
+                leaf_terms = next(
+                    (leaf.excluded_name_terms for leaf in root.leaves if leaf.key == category_key),
+                    (),
+                )
+                return (*root.excluded_name_terms, *leaf_terms)
         return ()
 
 
@@ -342,7 +348,14 @@ def parse_categories(raw_doc: Any, where: str = "categories") -> Categories:
                 placements[t] = Placement(key, leaf_of[t])
         roots.append(
             Root(
-                key, position, _name(entry.get("name"), f"{rw}.name"), types, lo, hi, tuple(leaves)
+                key,
+                position,
+                _name(entry.get("name"), f"{rw}.name"),
+                types,
+                lo,
+                hi,
+                tuple(leaves),
+                _name_terms(entry.get("excluded_name_terms", []), f"{rw}.excluded_name_terms"),
             )
         )
     if not roots:

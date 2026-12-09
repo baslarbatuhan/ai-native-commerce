@@ -29,6 +29,8 @@ SKU = re.compile(r"^[A-Z0-9]{3,40}$")
 NAME_MIN = 10
 NAME_MAX = 250
 MIN_BULLETS = 2
+# A new-goods store: "(Renewed)" / "(Refurbished)" listings are never selected.
+_REFURBISHED = re.compile(r"\((?:renewed|refurbished)\)", re.IGNORECASE)
 VARIANTS_PER_KEY = 2
 
 # Rejection reasons (also used by ``profile``).
@@ -42,6 +44,7 @@ TOO_LITTLE_TEXT = "too_little_text"
 EXCLUDED_TYPE = "excluded_type"
 UNMAPPED_TYPE = "unmapped_type"
 EXCLUDED_NAME = "excluded_name"
+REFURBISHED = "refurbished"
 
 
 class SelectionError(RuntimeError):
@@ -115,6 +118,8 @@ def check_listing(
     full_name = clean.full_name(abo.english_value(record, "item_name"))
     if full_name is None:
         return NO_ENGLISH_NAME
+    if _REFURBISHED.search(full_name):
+        return REFURBISHED
     if not NAME_MIN <= len(full_name) <= NAME_MAX:
         return NAME_LENGTH
     main_id, other_ids = abo.image_ids(record)
@@ -166,13 +171,20 @@ def _phrase(text: str) -> str:
 
 
 def name_excluded(name: str, terms: Iterable[str]) -> bool:
-    """True when a term occurs in the name at a word start.
+    """True when a term occurs in the name as whole words (a plural ``s``/``es`` is allowed).
 
-    ``vacuum cleaner`` also hits ``Vacuum Cleaners`` but never ``Vacuum Insulated``. Both sides are
-    compared casefolded, with punctuation read as spaces.
+    Both sides are casefolded with whitespace collapsed; punctuation is kept, so ``curtain rod``
+    hits "Curtain Rods" but not "curtain, Rod pocket", ``vacuum cleaner`` hits "Vacuum Cleaner Bags"
+    but not "Vacuum Insulated", and ``hat`` hits "Hats" but not "Hatchet".
     """
-    phrase = _phrase(name)
-    return any(re.search(rf"(?<!\S){re.escape(_phrase(term))}", phrase) for term in terms)
+    key = _name_key(name)
+    return any(
+        re.search(rf"(?<!\w){re.escape(_name_key(term))}(?:e?s)?(?!\w)", key) for term in terms
+    )
+
+
+def _name_key(text: str) -> str:
+    return " ".join(text.casefold().split())
 
 
 def variant_key(name: str, color_words: Iterable[str], glossary: Glossary) -> str:

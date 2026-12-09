@@ -75,6 +75,10 @@ def fetch_file(
     except OSError as exc:
         part.unlink(missing_ok=True)
         raise FetchError(f"{source.name}: download failed ({exc})") from exc
+    except BaseException:
+        # Any other failure (a bug, KeyboardInterrupt) must not leave a partial file behind either.
+        part.unlink(missing_ok=True)
+        raise
     actual = digest.hexdigest()
     if actual != source.sha256:
         part.unlink(missing_ok=True)

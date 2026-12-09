@@ -22,7 +22,8 @@ from anc_data import clean, select
         ("[ Amazon  Brand ] - Solimo Mug", "Solimo Mug"),
         ("[Amazon Brand] – Solimo Mug", "Solimo Mug"),
         ("[Amazon Brand] Amazon Brand - Solimo Mug", "Solimo Mug"),
-        ("Solimo [Amazon Brand] Mug", "Solimo [Amazon Brand] Mug"),  # only a leading prefix
+        # Changed on purpose (QA review): the phrase is removed anywhere, not only as a prefix.
+        ("Solimo [Amazon Brand] Mug", "Solimo Mug"),
     ],
 )
 def test_bracketed_amazon_brand_prefix(raw: str, expected: str) -> None:
@@ -104,7 +105,9 @@ def test_tagline_bullets_do_not_count_towards_the_two_bullet_rule() -> None:
     record = make_record("B0BRAND002", bullets=("Designed in Europe", "An Amazon Brand"))
     assert check(record) == select.TOO_LITTLE_TEXT
     with_description = make_record(
-        "B0BRAND003", bullets=("An Amazon Brand",), description="<p>A real description.</p>"
+        "B0BRAND003",
+        bullets=("An Amazon Brand",),
+        description="<p>A real description of the product.</p>",
     )
     listing = check(with_description)
     assert isinstance(listing, select.Listing)

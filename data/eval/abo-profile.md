@@ -16,10 +16,11 @@ Rejections (records; a record is counted once, for the first rule it fails):
 | Reason | Records |
 |---|---:|
 | excluded_type | 64853 |
-| name_length | 36 |
+| name_length | 37 |
 | no_english_name | 24872 |
 | no_image | 142 |
-| too_little_text | 12424 |
+| refurbished | 1684 |
+| too_little_text | 12581 |
 
 ## Selection per root (configured categories)
 
@@ -27,40 +28,40 @@ Eligible items after record dedupe, SKU collisions and the variant cap (2 per ke
 
 | Key | Name | Product types | Eligible | Quota |
 |---|---|---|---:|---|
-| `shoes` | Shoes | SHOES, TECHNICAL_SPORT_SHOE, BOOT, SANDAL | 3517 | ok |
-| `shoes/shoes-sneakers` | Shoes & Sneakers | SHOES, TECHNICAL_SPORT_SHOE | 2963 |  |
-| `shoes/boots` | Boots | BOOT | 273 |  |
-| `shoes/sandals` | Sandals | SANDAL | 281 |  |
-| `furniture` | Furniture | CHAIR, SOFA, OTTOMAN, STOOL_SEATING, BENCH, BEAN_BAG_CHAIR, TABLE, DESK, SHELF, CABINET, DRESSER, BED, BED_FRAME, HEADBOARD | 3853 | ok |
-| `furniture/seating` | Seating | CHAIR, SOFA, OTTOMAN, STOOL_SEATING, BENCH, BEAN_BAG_CHAIR | 2323 |  |
-| `furniture/tables-desks` | Tables & Desks | TABLE, DESK | 777 |  |
-| `furniture/storage` | Storage Furniture | SHELF, CABINET, DRESSER | 360 |  |
-| `furniture/beds` | Beds & Headboards | BED, BED_FRAME, HEADBOARD | 393 |  |
-| `home-decor` | Home Décor | RUG, LAMP, LIGHT_FIXTURE, HOME_LIGHTING_AND_LAMPS, STRING_LIGHT, WALL_ART, HOME_MIRROR, CLOCK, VASE, PLANTER, CANDLE, BASKET | 2327 | ok |
-| `home-decor/rugs` | Rugs | RUG | 464 |  |
-| `home-decor/lighting` | Lighting | LAMP, LIGHT_FIXTURE, HOME_LIGHTING_AND_LAMPS, STRING_LIGHT | 930 |  |
+| `shoes` | Shoes | SHOES, TECHNICAL_SPORT_SHOE, BOOT, SANDAL | 3342 | ok |
+| `shoes/shoes-sneakers` | Shoes & Sneakers | SHOES, TECHNICAL_SPORT_SHOE | 2831 |  |
+| `shoes/boots` | Boots | BOOT | 258 |  |
+| `shoes/sandals` | Sandals | SANDAL | 253 |  |
+| `furniture` | Furniture | CHAIR, SOFA, OTTOMAN, STOOL_SEATING, BENCH, BEAN_BAG_CHAIR, TABLE, DESK, SHELF, CABINET, DRESSER, BED, BED_FRAME, HEADBOARD | 3718 | ok |
+| `furniture/seating` | Seating | CHAIR, SOFA, OTTOMAN, STOOL_SEATING, BENCH, BEAN_BAG_CHAIR | 2216 |  |
+| `furniture/tables-desks` | Tables & Desks | TABLE, DESK | 773 |  |
+| `furniture/storage` | Storage Furniture | SHELF, CABINET, DRESSER | 338 |  |
+| `furniture/beds` | Beds & Headboards | BED, BED_FRAME, HEADBOARD | 391 |  |
+| `home-decor` | Home Décor | RUG, LAMP, LIGHT_FIXTURE, HOME_LIGHTING_AND_LAMPS, STRING_LIGHT, WALL_ART, HOME_MIRROR, CLOCK, VASE, PLANTER, CANDLE, BASKET | 2283 | ok |
+| `home-decor/rugs` | Rugs | RUG | 463 |  |
+| `home-decor/lighting` | Lighting | LAMP, LIGHT_FIXTURE, HOME_LIGHTING_AND_LAMPS, STRING_LIGHT | 892 |  |
 | `home-decor/wall-decor` | Wall Décor | WALL_ART, HOME_MIRROR, CLOCK | 663 |  |
-| `home-decor/accents` | Decorative Accents | VASE, PLANTER, CANDLE, BASKET | 270 |  |
-| `bed-bath` | Bed & Bath | PILLOW, FLAT_SHEET, HOME_BED_AND_BATH | 875 | ok |
-| `bed-bath/bedding` | Bedding & Pillows | PILLOW, FLAT_SHEET | 283 |  |
-| `bed-bath/home-textiles` | Bath & Home Textiles | HOME_BED_AND_BATH | 592 |  |
-| `kitchen-dining` | Kitchen & Dining | SAUTE_FRY_PAN, DUTCH_OVENS, DISHWARE_BOWL, DISHWARE_PLATE, DISHWARE_PLACE_SETTING, FLATWARE, PLACEMAT, DRINKING_CUP, BOTTLE, KITCHEN, JAR | 913 | ok |
-| `kitchen-dining/cookware` | Cookware | SAUTE_FRY_PAN, DUTCH_OVENS | 134 |  |
-| `kitchen-dining/tableware` | Tableware | DISHWARE_BOWL, DISHWARE_PLATE, DISHWARE_PLACE_SETTING, FLATWARE, PLACEMAT | 133 |  |
-| `kitchen-dining/drinkware` | Drinkware | DRINKING_CUP, BOTTLE | 145 |  |
-| `kitchen-dining/kitchen-tools` | Kitchen Tools & Storage | KITCHEN, JAR | 501 |  |
-| `jewelry` | Jewelry | FINERING, RING, FASHIONRING, FINEEARRING, EARRING, FINENECKLACEBRACELETANKLET, FASHIONNECKLACEBRACELETANKLET, NECKLACE, BRACELET | 2000 | ok |
-| `jewelry/rings` | Rings | FINERING, RING, FASHIONRING | 430 |  |
-| `jewelry/earrings` | Earrings | FINEEARRING, EARRING | 616 |  |
-| `jewelry/necklaces-bracelets` | Necklaces & Bracelets | FINENECKLACEBRACELETANKLET, FASHIONNECKLACEBRACELETANKLET, NECKLACE, BRACELET | 954 |  |
-| `beauty-personal-care` | Beauty & Personal Care | SKIN_MOISTURIZER, SUNSCREEN, SKIN_CLEANING_WIPE, SKIN_CLEANING_AGENT, SHAMPOO, CONDITIONER, BEAUTY, MOUTHWASH | 858 | ok |
-| `beauty-personal-care/skin-care` | Skin Care | SKIN_MOISTURIZER, SUNSCREEN, SKIN_CLEANING_WIPE | 216 |  |
+| `home-decor/accents` | Decorative Accents | VASE, PLANTER, CANDLE, BASKET | 265 |  |
+| `bed-bath` | Bed & Bath | PILLOW, FLAT_SHEET, HOME_BED_AND_BATH | 799 | ok |
+| `bed-bath/bedding` | Bedding & Pillows | PILLOW, FLAT_SHEET | 277 |  |
+| `bed-bath/home-textiles` | Bath & Home Textiles | HOME_BED_AND_BATH | 522 |  |
+| `kitchen-dining` | Kitchen & Dining | SAUTE_FRY_PAN, DUTCH_OVENS, DISHWARE_BOWL, DISHWARE_PLATE, DISHWARE_PLACE_SETTING, FLATWARE, PLACEMAT, DRINKING_CUP, BOTTLE, KITCHEN, JAR | 735 | ok |
+| `kitchen-dining/cookware` | Cookware | SAUTE_FRY_PAN, DUTCH_OVENS | 100 |  |
+| `kitchen-dining/tableware` | Tableware | DISHWARE_BOWL, DISHWARE_PLATE, DISHWARE_PLACE_SETTING, FLATWARE, PLACEMAT | 128 |  |
+| `kitchen-dining/drinkware` | Drinkware | DRINKING_CUP, BOTTLE | 132 |  |
+| `kitchen-dining/kitchen-tools` | Kitchen Tools & Storage | KITCHEN, JAR | 375 |  |
+| `jewelry` | Jewelry | FINERING, RING, FASHIONRING, FINEEARRING, EARRING, FINENECKLACEBRACELETANKLET, FASHIONNECKLACEBRACELETANKLET, NECKLACE, BRACELET | 1669 | ok |
+| `jewelry/rings` | Rings | FINERING, RING, FASHIONRING | 360 |  |
+| `jewelry/earrings` | Earrings | FINEEARRING, EARRING | 547 |  |
+| `jewelry/necklaces-bracelets` | Necklaces & Bracelets | FINENECKLACEBRACELETANKLET, FASHIONNECKLACEBRACELETANKLET, NECKLACE, BRACELET | 762 |  |
+| `beauty-personal-care` | Beauty & Personal Care | SKIN_MOISTURIZER, SUNSCREEN, SKIN_CLEANING_WIPE, SKIN_CLEANING_AGENT, SHAMPOO, CONDITIONER, BEAUTY, MOUTHWASH | 857 | ok |
+| `beauty-personal-care/skin-care` | Skin Care | SKIN_MOISTURIZER, SUNSCREEN, SKIN_CLEANING_WIPE | 215 |  |
 | `beauty-personal-care/bath-body` | Bath & Body | SKIN_CLEANING_AGENT | 193 |  |
 | `beauty-personal-care/hair-care` | Hair Care | SHAMPOO, CONDITIONER | 58 |  |
 | `beauty-personal-care/personal-care` | Personal Care Essentials | BEAUTY, MOUTHWASH | 391 |  |
-| `sports-outdoors` | Sports & Outdoors | EXERCISE_MAT, MUSCLE_ROLLER, RECREATION_BALL, SPORTING_GOODS, OUTDOOR_RECREATION_PRODUCT | 466 | ok |
-| `sports-outdoors/fitness` | Fitness Equipment | EXERCISE_MAT, MUSCLE_ROLLER, RECREATION_BALL | 96 |  |
-| `sports-outdoors/sports-gear` | Sports & Outdoor Gear | SPORTING_GOODS, OUTDOOR_RECREATION_PRODUCT | 370 |  |
+| `sports-outdoors` | Sports & Outdoors | EXERCISE_MAT, MUSCLE_ROLLER, RECREATION_BALL, SPORTING_GOODS, OUTDOOR_RECREATION_PRODUCT | 368 | ok |
+| `sports-outdoors/fitness` | Fitness Equipment | EXERCISE_MAT, MUSCLE_ROLLER, RECREATION_BALL | 85 |  |
+| `sports-outdoors/sports-gear` | Sports & Outdoor Gear | SPORTING_GOODS, OUTDOOR_RECREATION_PRODUCT | 283 |  |
 
 ## Product types (top 60 by eligible items)
 
@@ -68,66 +69,66 @@ Eligible = unique items with at least one record passing every rule except the c
 
 | Product type | Records | With English name | Eligible items | After variants | Mapped |
 |---|---:|---:|---:|---:|---|
-| SHOES | 12965 | 9970 | 7532 | 2968 | shoes/shoes-sneakers |
-| GROCERY | 6546 | 6214 | 5378 | 5108 |  |
-| HOME | 5264 | 2642 | 1993 | 1325 |  |
-| CHAIR | 2100 | 1714 | 1420 | 1183 | furniture/seating |
-| HEALTH_PERSONAL_CARE | 1449 | 1207 | 1104 | 966 |  |
-| HOME_FURNITURE_AND_DECOR | 2255 | 1435 | 1101 | 903 |  |
-| SOFA | 1199 | 998 | 845 | 578 | furniture/seating |
-| HOME_BED_AND_BATH | 3082 | 1664 | 817 | 598 | bed-bath/home-textiles |
-| RUG | 817 | 817 | 809 | 464 | home-decor/rugs |
-| FINENECKLACEBRACELETANKLET | 1377 | 965 | 783 | 683 | jewelry/necklaces-bracelets |
-| FINEEARRING | 1137 | 744 | 692 | 488 | jewelry/earrings |
-| TABLE | 936 | 747 | 679 | 652 | furniture/tables-desks |
-| HANDBAG | 792 | 700 | 650 | 124 |  |
-| FINERING | 1540 | 962 | 615 | 383 | jewelry/rings |
+| SHOES | 12965 | 9970 | 7510 | 2831 | shoes/shoes-sneakers |
+| GROCERY | 6546 | 6214 | 5377 | 5107 |  |
+| HOME | 5264 | 2642 | 1887 | 1231 |  |
+| CHAIR | 2100 | 1714 | 1332 | 1099 | furniture/seating |
+| HEALTH_PERSONAL_CARE | 1449 | 1207 | 1101 | 963 |  |
+| HOME_FURNITURE_AND_DECOR | 2255 | 1435 | 1060 | 859 |  |
+| SOFA | 1199 | 998 | 844 | 577 | furniture/seating |
+| RUG | 817 | 817 | 809 | 463 | home-decor/rugs |
+| HOME_BED_AND_BATH | 3082 | 1664 | 791 | 575 | bed-bath/home-textiles |
+| FINENECKLACEBRACELETANKLET | 1377 | 965 | 756 | 668 | jewelry/necklaces-bracelets |
+| FINEEARRING | 1137 | 744 | 683 | 480 | jewelry/earrings |
+| TABLE | 936 | 747 | 675 | 648 | furniture/tables-desks |
+| HANDBAG | 792 | 700 | 646 | 120 |  |
 | WALL_ART | 599 | 599 | 598 | 490 | home-decor/wall-decor |
-| OFFICE_PRODUCTS | 1152 | 679 | 484 | 411 |  |
-| SANDAL | 1845 | 1015 | 464 | 284 | shoes/sandals |
-| LIGHT_FIXTURE | 544 | 487 | 459 | 432 | home-decor/lighting |
-| PET_SUPPLIES | 1064 | 581 | 433 | 355 |  |
+| FINERING | 1540 | 962 | 594 | 371 | jewelry/rings |
+| SANDAL | 1845 | 1015 | 458 | 258 | shoes/sandals |
+| LIGHT_FIXTURE | 544 | 487 | 435 | 408 | home-decor/lighting |
 | LAMP | 544 | 457 | 433 | 414 | home-decor/lighting |
-| KITCHEN | 706 | 512 | 421 | 398 | kitchen-dining/kitchen-tools |
-| SPORTING_GOODS | 972 | 526 | 419 | 350 | sports-outdoors/sports-gear |
-| HARDWARE_HANDLE | 860 | 445 | 392 | 326 |  |
+| PET_SUPPLIES | 1064 | 581 | 401 | 326 |  |
+| HARDWARE_HANDLE | 860 | 445 | 389 | 323 |  |
+| OFFICE_PRODUCTS | 1152 | 679 | 378 | 318 |  |
 | BEAUTY | 452 | 402 | 374 | 365 | beauty-personal-care/personal-care |
-| BOOT | 2009 | 1161 | 364 | 280 | shoes/boots |
-| LIGHT_BULB | 756 | 424 | 364 | 227 |  |
-| OUTDOOR_LIVING | 635 | 474 | 357 | 344 |  |
+| SPORTING_GOODS | 972 | 526 | 359 | 304 | sports-outdoors/sports-gear |
+| BOOT | 2009 | 1161 | 355 | 266 | shoes/boots |
 | STOOL_SEATING | 393 | 366 | 340 | 259 | furniture/seating |
-| OTTOMAN | 403 | 363 | 320 | 243 | furniture/seating |
+| KITCHEN | 706 | 512 | 328 | 307 | kitchen-dining/kitchen-tools |
+| OUTDOOR_LIVING | 635 | 474 | 313 | 302 |  |
+| OTTOMAN | 403 | 363 | 298 | 222 | furniture/seating |
 | PILLOW | 275 | 275 | 275 | 194 | bed-bath/bedding |
 | ACCESSORY | 1362 | 863 | 271 | 242 |  |
 | HEADBOARD | 297 | 273 | 263 | 189 | furniture/beds |
-| HERB | 301 | 273 | 252 | 207 |  |
-| PLANTER | 273 | 247 | 239 | 154 | home-decor/accents |
-| COFFEE | 293 | 228 | 227 | 212 |  |
-| SUITCASE | 429 | 256 | 219 | 181 |  |
+| HERB | 301 | 273 | 252 | 206 |  |
+| PLANTER | 273 | 247 | 237 | 151 | home-decor/accents |
+| LIGHT_BULB | 756 | 424 | 228 | 147 |  |
+| COFFEE | 293 | 228 | 226 | 211 |  |
 | VITAMIN | 240 | 216 | 213 | 203 |  |
-| JANITORIAL_SUPPLY | 579 | 365 | 210 | 167 |  |
+| SUITCASE | 429 | 256 | 207 | 169 |  |
 | SKIN_CLEANING_AGENT | 247 | 210 | 201 | 194 | beauty-personal-care/bath-body |
-| NECKLACE | 457 | 314 | 191 | 186 | jewelry/necklaces-bracelets |
-| NUTRITIONAL_SUPPLEMENT | 287 | 196 | 191 | 189 |  |
-| SHELF | 287 | 210 | 189 | 171 | furniture/storage |
+| NUTRITIONAL_SUPPLEMENT | 287 | 196 | 190 | 188 |  |
 | BED | 221 | 208 | 184 | 145 | furniture/beds |
-| TOOLS | 379 | 203 | 176 | 173 |  |
-| FURNITURE_COVER | 257 | 174 | 161 | 150 |  |
-| AUTO_ACCESSORY | 299 | 201 | 155 | 145 |  |
-| BACKPACK | 258 | 169 | 151 | 120 |  |
+| JANITORIAL_SUPPLY | 579 | 365 | 176 | 134 |  |
+| SHELF | 287 | 210 | 175 | 157 | furniture/storage |
+| NECKLACE | 457 | 314 | 167 | 162 | jewelry/necklaces-bracelets |
+| FURNITURE_COVER | 257 | 174 | 160 | 149 |  |
 | LEGUME | 166 | 165 | 151 | 143 |  |
-| FOOD_SERVICE_SUPPLY | 373 | 203 | 150 | 121 |  |
-| EARRING | 645 | 235 | 145 | 130 | jewelry/earrings |
-| DRINKING_CUP | 380 | 237 | 145 | 123 | kitchen-dining/drinkware |
-| PORTABLE_ELECTRONIC_DEVICE_COVER | 329 | 164 | 144 | 113 |  |
-| JAR | 151 | 146 | 144 | 115 | kitchen-dining/kitchen-tools |
+| FOOD_SERVICE_SUPPLY | 373 | 203 | 147 | 118 |  |
 | TEA | 164 | 146 | 143 | 135 |  |
-| FLAT_SHEET | 476 | 169 | 141 | 94 | bed-bath/bedding |
-| CABINET | 229 | 151 | 135 | 133 | furniture/storage |
+| DRINKING_CUP | 380 | 237 | 139 | 117 | kitchen-dining/drinkware |
+| EARRING | 645 | 235 | 137 | 122 | jewelry/earrings |
 | BREAD | 154 | 154 | 135 | 134 |  |
+| FLAT_SHEET | 476 | 169 | 134 | 88 | bed-bath/bedding |
+| BACKPACK | 258 | 169 | 134 | 105 |  |
 | DESK | 180 | 139 | 132 | 126 | furniture/tables-desks |
+| CABINET | 229 | 151 | 131 | 129 | furniture/storage |
+| TOOLS | 379 | 203 | 127 | 125 |  |
+| PORTABLE_ELECTRONIC_DEVICE_COVER | 329 | 164 | 126 | 99 |  |
 | SKIN_MOISTURIZER | 167 | 130 | 126 | 125 | beauty-personal-care/skin-care |
-| SCREEN_PROTECTOR | 167 | 124 | 123 | 116 |  |
+| SCREEN_PROTECTOR | 167 | 124 | 121 | 114 |  |
+| MEDICATION | 123 | 121 | 120 | 115 |  |
+| AUTO_ACCESSORY | 299 | 201 | 114 | 108 |  |
 
 ## Native tr_TR listings (MT evaluation reference, ADR-0011)
 
@@ -137,14 +138,14 @@ Eligible = unique items with at least one record passing every rule except the c
 | ... whose record also has an English name (same-record shape) | 1783 |
 | items whose English name is only in another record (cross-record shape) | 3 |
 | items with a tr_TR name and no English name anywhere | 384 |
-| EN/TR name pairs, same record | 1764 |
+| EN/TR name pairs, same record | 1763 |
 | EN/TR name pairs, cross record | 3 |
-| identical EN/TR names (untranslated reference, dropped) | 19 |
-| **EN/TR name pairs available** | **1767** |
+| identical EN/TR names (untranslated reference, dropped) | 20 |
+| **EN/TR name pairs available** | **1766** |
 | records with tr_TR and English bullets | 1062 |
 | ... with equal bullet counts (index-alignable) | 972 |
 
-Pairing shape: **same-record** dominates. Name pairs available: 1767 (meets the minimum of 100; before the eval's truncation filter).
+Pairing shape: **same-record** dominates. Name pairs available: 1766 (meets the minimum of 100; before the eval's truncation filter).
 
 ## Domains
 
