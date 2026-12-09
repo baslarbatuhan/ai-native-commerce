@@ -22,7 +22,7 @@ Read `docs/adr/0008-contract-first-enforcement.md` and the "Conventions" section
    `contracts/redocly.yaml` to make a change pass. For JSON Schemas, check that they compile and that their
    `examples` validate (Draft 2020-12): with Python `jsonschema`, `Draft202012Validator.check_schema(schema)` and then
    `Draft202012Validator(schema, format_checker=FormatChecker())` over each entry in `examples`
-   (`uv run --no-project --with jsonschema --with rfc3339-validator python -I <script>`). CI does not check this yet.
+   (`uv run --no-project --with jsonschema --with rfc3339-validator --with rfc3986-validator python -I <script>`). CI does not check this yet.
 3. **Version:**
    - Additive (a new optional field, parameter, operation or enum value consumers may skip): bump
      `info.version` **minor** (`1.0.0` → `1.1.0`).

@@ -16,6 +16,10 @@ description: Write an Architecture Decision Record in docs/adr/ for a technical 
 6. **Revisit when:** a measurable trigger.
 7. **Superseding:** never rewrite an accepted ADR. Create a new one and set the old one's status to
    `superseded by ADR-NNNN` (the only edit allowed to an accepted ADR).
-8. If the decision changes scope or sequencing, update `SPEC.md` in the same PR.
+8. **Index:** add a row to the "Decision log" table in `docs/README.md`, in number order:
+   `| [NNNN](adr/NNNN-kebab-case-title.md) | <title from the frontmatter> | <status> | <date> |`. Whenever an ADR's
+   status changes (accepted, superseded, deprecated), update its row in the same PR. Every file in `docs/adr/`
+   except the template has exactly one row. The docs are plain Markdown (no Obsidian/Dataview queries).
+9. If the decision changes scope or sequencing, update `SPEC.md` in the same PR.
 
 Keep it under about 80 lines. It's a record, not an essay.

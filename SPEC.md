@@ -182,7 +182,7 @@ that must hold deterministically.
 3. **Parallel build:** independent tasks run in **separate git worktrees** (one branch per task), **max 2–3 agents at once** (Max 5x plan budget). Tasks are split along ownership boundaries (backend / ai / frontend / devops) so that worktrees rarely conflict.
 4. **Verify:** each agent must run its tests and checks and show the evidence (test output, screenshot via Playwright) before opening a PR.
 5. **Review:** CI + `qa-reviewer` review + owner review → squash merge.
-6. **Close-out:** update the docs vault (journal entry, ADRs), refresh the graphify graph at phase boundaries.
+6. **Close-out:** update the docs (journal entry, ADRs and the ADR index in `docs/README.md`), refresh the graphify graph at phase boundaries.
 
 ### Hooks (`.claude/settings.json`)
 
@@ -230,10 +230,10 @@ user-scope entry is removed. Each tool's install step is verified during Phase 0
 | Tool | Role |
 |---|---|
 | `CLAUDE.md` (root + per service) | Rules and commands only: how to build/test/run, conventions, "never do X". Kept short. |
-| **Obsidian vault = `docs/`** | Company memory, versioned in git: `docs/adr/`, `docs/specs/`, `docs/runbooks/`, `docs/journal/` (weekly notes, phase retros). Obsidian plugins: Dataview (ADR/journal indexes), Excalidraw (diagrams). Vault changes are committed through the normal PR flow, so no Obsidian Git plugin. |
-| **graphify** | Knowledge graph of code + docs, so agents query structure (`graphify callers/def/query`) instead of grepping. Installed project-scoped (`.claude/skills/graphify`, advisory hooks). The graph is built locally with `graphify update .` (AST-only, free) and is **not committed**. `graphify export obsidian --dir docs/graph` gives a local, gitignored view in the vault. |
+| **Plain Markdown docs = `docs/`** | Company memory, versioned in git: `docs/adr/`, `docs/plans/`, `docs/runbooks/`, `docs/journal/` (weekly notes, phase retros). Indexes are plain Markdown tables (the ADR index in `docs/README.md` is maintained by the `adr` skill), so the docs read the same on GitHub and in any editor. Obsidian is optional and not required: no plugin-dependent content (no Dataview queries). Changes go through the normal PR flow. |
+| **graphify** | Knowledge graph of code + docs, so agents query structure (`graphify callers/def/query`) instead of grepping. Installed project-scoped (`.claude/skills/graphify`, advisory hooks). The graph is built locally with `graphify update .` (AST-only, free) and is **not committed**. Optional: `graphify export obsidian --dir docs/graph` writes a local, gitignored view for anyone who browses `docs/` in Obsidian. |
 | **Claude Code auto memory** | Cross-session memory of preferences and decisions (built in, zero setup). |
-| ~~claude-mem~~ | **Deferred.** It installs only at user scope (a background worker, data in `~/.claude-mem`, a launcher on the user PATH), has sign-in, trial and telemetry on by default, and duplicates the built-in memory plus this vault. Revisit if the built-in memory proves insufficient. |
+| ~~claude-mem~~ | **Deferred.** It installs only at user scope (a background worker, data in `~/.claude-mem`, a launcher on the user PATH), has sign-in, trial and telemetry on by default, and duplicates the built-in memory plus the `docs/` knowledge base. Revisit if the built-in memory proves insufficient. |
 
 ### Claude tooling by phase
 
@@ -290,7 +290,7 @@ ai-native-commerce/
 ├── deploy/helm/                # Helm charts (+ umbrella chart)
 ├── deploy/compose/             # docker-compose for dev deps
 ├── infra/terraform/            # AWS (demo + eks-proof profiles)
-├── docs/                       # Obsidian vault: adr/, specs/, runbooks/, journal/
+├── docs/                       # plain Markdown docs: adr/, plans/, runbooks/, journal/ (Obsidian optional)
 ├── .claude/                    # agents/, skills/, settings.json (hooks)
 ├── .github/workflows/
 ├── CLAUDE.md
@@ -315,7 +315,7 @@ Velocity assumption: **5–10 h/week**. Each increment is about 1 week of owner 
 ### Phase 0: Foundation & orchestration (≈1 week)
 
 - **0.1** Monorepo skeleton, `Taskfile.yml`, `mise.toml`, `.editorconfig`, `.gitattributes`, `.gitignore`, pre-commit, license, README.
-- **0.2** `CLAUDE.md`, agents, hooks, project skills. Project-scoped install of the Phase 0 tooling in §6 (Superpowers, Context7, graphify, frontend-design, shadcn MCP, Playwright MCP), Obsidian vault in `docs/`. Verify that nothing landed in user scope.
+- **0.2** `CLAUDE.md`, agents, hooks, project skills. Project-scoped install of the Phase 0 tooling in §6 (Superpowers, Context7, graphify, frontend-design, shadcn MCP, Playwright MCP), docs knowledge base in `docs/` (plain Markdown). Verify that nothing landed in user scope.
 - **0.3** ADR-0001 (stack and pinned versions, verified via Context7), ADR-0002 (modular monolith + AI service), ADR-0003 (dataset choice).
 - **0.4** GitHub: protected `main`, Projects board, issue templates, CI skeleton (lint + build for each app), Renovate, label-triggered `claude-code-action` review.
 - **0.5** `deploy/compose`: Postgres+pgvector, Keycloak, `grafana/otel-lgtm`. `task dev` brings them up.
@@ -407,7 +407,7 @@ scale, tax/invoicing (e-Fatura), email marketing, a multi-node HA production set
 | Turkish search quality (morphology) | Postgres `turkish` stemmer + multilingual embeddings, measured by the golden-set eval rather than guessed. |
 | RAM on a single `t4g.large` (Keycloak + JVM + embeddings + LGTM) | Small embedding model, JVM tuning, Grafana Cloud for observability on AWS, spot instance. |
 | Token budget for parallel agents (Max 5x) | Max 2–3 concurrent worktrees. Subagents for exploration to keep main contexts small. |
-| Overlapping memory tools | Resolved: built-in auto memory + docs vault; claude-mem deferred (§6). |
+| Overlapping memory tools | Resolved: built-in auto memory + plain Markdown docs; claude-mem deferred (§6). |
 | Too many MCP servers bloating agent context | CLI-first rule. MCPs are added only in the phase that needs them (§6). |
 | `claude-code-action` consuming Max quota | Label-triggered only, never on every push |
 | Scope creep | Anything not in §8 goes into the Backlog column, not into the current increment. |

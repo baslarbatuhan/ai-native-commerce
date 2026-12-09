@@ -82,9 +82,8 @@ deploy/helm/**/charts/*.tgz
 graphify-out/
 docs/graph/
 
-# --- Obsidian (vault = docs/; keep shared config, ignore per-user state)
-docs/.obsidian/workspace*.json
-docs/.obsidian/cache
+# --- Obsidian (optional, not used by the project): never commit a personal vault config
+docs/.obsidian/
 docs/.trash/
 
 # --- Logs
