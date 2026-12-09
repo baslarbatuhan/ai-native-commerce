@@ -2,6 +2,8 @@
 
 Spring Boot 4.2 + Spring Modulith 2.2 modular monolith on Java 25 (ADR-0001, ADR-0002). Owns the `commerce`
 schema. Read the repo-root `CLAUDE.md` first; this file adds the service's commands and conventions.
+The step-by-step recipe for module work (layout, events, migrations, outbox, endpoints, tests) is the
+`spring-module` skill (`.claude/skills/spring-module/SKILL.md`).
 
 ## Commands
 
@@ -44,8 +46,8 @@ stay green.
 | `shared` | Value types only: `Money` (with Jackson 3 (de)serializer), `LocalizedText`, `LocalizedTextList`, `UuidV7`. Shared module. |
 | `outbox` | API: `OutboxAppender`, `OutboxMessage`, `TraceParents`. `outbox.internal`: JDBC implementation. Shared module. |
 | `catalog` | API: `CatalogImport`, import commands (`CatalogImportBatch`, `CategoryImport`, `ProductImport`, ...), `ProductUpserted`. |
-| `catalog.internal` | Entities, repositories, `Slugger`, change detection (`ProductContent`), validator, `OutboxProjector`, import-file reader and `ImportFileLoader`. |
-| `catalog.web` | (from 1.1 T4) controllers, response DTOs, problem-details advice. |
+| `catalog.internal` | Entities, repositories, `Slugger`, change detection (`ProductContent`), validator, `OutboxProjector`, import-file reader and `ImportFileLoader`. Read path: `CatalogQueries` (public, read-only) with public read models (`ProductListItem`, `ProductDetails`, `CategoryTreeNode`) and `ProductSort`/`ProductFilter`; entities and repositories stay package-private or unchanged. |
+| `catalog.web` | Controllers (`/api/v1/products`, `/api/v1/categories`), response DTOs, `ProblemDetailsAdvice` (RFC 9457 with the contract's problem types, `instance`, `traceId`) and `StrictParameterBinding` (strict `UUID`/sort editors). |
 
 Cross-module calls go through a module's API types or through events. Synchronous `@EventListener` is for
 work that must share the publisher's transaction (for example the outbox projection). Asynchronous
@@ -99,5 +101,10 @@ off OTLP export.
   `Scenario` from Modulith.
 - The database is shared between ITs, so test data must be unique per test (`TestProducts.token()`). Read events
   the way consumers do: through the `catalog_events_v1` view (`CatalogEventsView`).
+- REST: `MockMvcTester` + `ContractClient`, which validates every response against `contracts/commerce.yaml`
+  (`ContractValidation`, OpenAPI 3.1 dialect). `OperationsCoverageIT` fails for an operation/status without a
+  request, `ParameterViolationIT` for a constrained parameter without a violating case (ADR-0008).
+- Dev data: `application-dev.yaml` imports `catalog/sample-catalog.json` (DummyJSON-derived, MIT; regenerate rather
+  than hand-edit). `SampleCatalogIT` keeps the demo queries working.
 - TDD where practical. Every new behaviour needs a unit test and at least one IT.
 - Before claiming done, run the full `verify` and paste the summary.
