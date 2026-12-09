@@ -61,6 +61,7 @@ tasks:
     cmds:
       - task: test:repo
       - task: commerce:test
+      - task: data:test
 
   test:repo:
     desc: Run the repo-level tests (Claude Code hooks, ADR index in docs/README.md)
