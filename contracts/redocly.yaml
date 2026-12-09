@@ -1,0 +1,17 @@
+# Redocly CLI lint configuration for the OpenAPI contracts (ADR-0008).
+# Run: task contracts:lint  (npx @redocly/cli@2.89.0 lint --config contracts/redocly.yaml contracts/commerce.yaml)
+extends:
+  - recommended
+
+rules:
+  # Every 4xx must be application/problem+json with `type` and `title` (RFC 9457).
+  operation-4xx-problem-details-rfc7807: error
+  # Examples are part of the contract: they must validate against their schemas.
+  no-invalid-media-type-examples: error
+  no-invalid-schema-examples: error
+  # Explicit `security: []` documents that the 1.1 API is public on purpose; 1.6 adds OIDC.
+  security-defined: error
+  # GET /api/v1/categories has no client-caused failure mode, so it documents no 4xx; keep this a warning.
+  operation-4xx-response: warn
+  # The only server is the local dev URL (localhost:8080) on purpose; deployed URLs arrive with 1.9/Phase 2.
+  no-server-example.com: off

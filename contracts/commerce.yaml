@@ -1,0 +1,910 @@
+openapi: 3.1.1
+info:
+  title: AI-Native Commerce - Commerce API
+  version: 1.0.0
+  summary: Public catalog read API of the commerce service (increment 1.1).
+  description: |
+    REST API of `services/commerce` (Spring Boot modular monolith). This document is the source of truth:
+    it is changed in its own PR **before** any implementation (ADR-0008).
+
+    ## Conventions
+
+    - **Versioning:** every path is under `/api/v1`. Additive changes bump `info.version` (minor); breaking
+      changes need `/api/v2`.
+    - **Localization (ADR-0005):** content is bilingual. Every human-readable field is returned in **both**
+      locales (`LocalizedText`: `{"en": "...", "tr": "..."}`); clients pick the one they render. There is no
+      `Accept-Language` negotiation. Attribute labels and UI strings live in the storefront.
+    - **Slugs (ADR-0005):** each product has one slug per locale, of the form `<name>-<sku>`, which is
+      unique across both locales. `GET /api/v1/products/by-slug/{slug}` accepts either locale's slug; clients
+      compare `slug[locale]` with the requested slug and redirect to the canonical one when they differ.
+    - **Money (ADR-0006):** `{"amount": "1299.90", "currency": "TRY"}`, with the amount as a decimal **string**.
+      The whole catalog is priced in one base currency (TRY); price filters use it.
+    - **Identifiers:** UUIDv7 strings.
+    - **Pagination:** page-based and the same on every collection: `page` (0-based) and `size` (1-100,
+      default 24) query parameters; responses are `{"content": [...], "page": {number, size, totalElements,
+      totalPages}}`. A page beyond the last one returns an empty `content` with valid metadata.
+    - **Errors:** [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details,
+      `application/problem+json`. Problem `type` values are URI references relative to the API base:
+
+      | type | status | meaning |
+      |---|---|---|
+      | `/problems/validation-error` | 400 | One or more parameters are invalid; see `errors`. |
+      | `/problems/not-found` | 404 | The addressed resource does not exist or is not active. |
+      | `/problems/internal-error` | 500 | Unexpected failure; quote `traceId` when reporting it. |
+
+      Clients must treat an unknown `type` like `about:blank` (status semantics only) and ignore unknown members.
+    - **Authentication:** none in 1.1 (public read API). OIDC bearer tokens arrive with increment 1.6.
+    - **Tracing:** W3C `traceparent` is accepted and propagated; problem responses carry the `traceId`.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:8080
+    description: Local development (`task commerce:run`)
+security: []
+tags:
+  - name: Products
+    description: Active products of the catalog, with bilingual content, price and stock.
+  - name: Categories
+    description: The category hierarchy used for navigation and filtering.
+
+paths:
+  /api/v1/products:
+    get:
+      tags: [Products]
+      operationId: listProducts
+      summary: List products
+      description: |
+        Returns a page of active products. Filters combine with AND. `categoryId` includes all descendant
+        categories; an unknown `categoryId` yields an empty page (filters never return 404).
+        Sorting is stable: ties are broken by product id.
+      parameters:
+        - $ref: '#/components/parameters/CategoryIdQuery'
+        - $ref: '#/components/parameters/MinPriceQuery'
+        - $ref: '#/components/parameters/MaxPriceQuery'
+        - $ref: '#/components/parameters/PageQuery'
+        - $ref: '#/components/parameters/SizeQuery'
+        - $ref: '#/components/parameters/ProductSortQuery'
+      responses:
+        '200':
+          description: A page of product summaries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPage'
+              examples:
+                firstPage:
+                  summary: First page of the Cookware category, cheapest first
+                  value:
+                    content:
+                      - id: 0193f0a1-5d3f-7c6e-8b21-4f6a8d0e2c3b
+                        sku: B08LMN3QWE
+                        slug:
+                          en: kuzina-stainless-steel-saucepan-18-cm-b08lmn3qwe
+                          tr: kuzina-paslanmaz-celik-sos-tenceresi-18-cm-b08lmn3qwe
+                        name:
+                          en: Kuzina Stainless Steel Saucepan, 18 cm
+                          tr: Kuzina Paslanmaz Çelik Sos Tenceresi, 18 cm
+                        price:
+                          amount: '849.50'
+                          currency: TRY
+                        inStock: false
+                        category:
+                          id: 0193f0a0-0000-7000-8000-000000000002
+                          slug:
+                            en: cookware
+                            tr: pisirme-gerecleri
+                          name:
+                            en: Cookware
+                            tr: Pişirme Gereçleri
+                      - id: 0193f0a1-4c2e-7b5d-9a10-3e5f7c9d1b2a
+                        sku: B07KXQ9RZ4
+                        slug:
+                          en: kuzina-non-stick-frying-pan-28-cm-b07kxq9rz4
+                          tr: kuzina-yapismaz-kizartma-tavasi-28-cm-b07kxq9rz4
+                        name:
+                          en: Kuzina Non-Stick Frying Pan, 28 cm
+                          tr: Kuzina Yapışmaz Kızartma Tavası, 28 cm
+                        brand: Kuzina
+                        price:
+                          amount: '1299.90'
+                          currency: TRY
+                        inStock: true
+                        primaryImage:
+                          url: https://amazon-berkeley-objects.s3.amazonaws.com/images/small/6a/6a1f2e3d.jpg
+                          width: 256
+                          height: 256
+                        category:
+                          id: 0193f0a0-0000-7000-8000-000000000002
+                          slug:
+                            en: cookware
+                            tr: pisirme-gerecleri
+                          name:
+                            en: Cookware
+                            tr: Pişirme Gereçleri
+                    page:
+                      number: 0
+                      size: 24
+                      totalElements: 2
+                      totalPages: 1
+                emptyPage:
+                  summary: Page beyond the last one, or a filter that matches nothing
+                  value:
+                    content: []
+                    page:
+                      number: 5
+                      size: 24
+                      totalElements: 2
+                      totalPages: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/products/{productId}:
+    get:
+      tags: [Products]
+      operationId: getProduct
+      summary: Get a product by id
+      description: Returns the full detail of an active product.
+      parameters:
+        - $ref: '#/components/parameters/ProductIdPath'
+      responses:
+        '200':
+          description: The product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+              examples:
+                fryingPan:
+                  $ref: '#/components/examples/ProductDetailFryingPan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/products/by-slug/{slug}:
+    get:
+      tags: [Products]
+      operationId: getProductBySlug
+      summary: Get a product by slug (either locale)
+      description: |
+        Looks the slug up in both locales. If the response's `slug.<locale>` differs from the requested slug
+        (for example an English slug requested under `/tr`), the client should redirect to the canonical slug.
+      parameters:
+        - $ref: '#/components/parameters/ProductSlugPath'
+      responses:
+        '200':
+          description: The product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+              examples:
+                fryingPan:
+                  $ref: '#/components/examples/ProductDetailFryingPan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/v1/categories:
+    get:
+      tags: [Categories]
+      operationId: getCategoryTree
+      summary: Get the category tree
+      description: |
+        Returns the whole category hierarchy (about 30 nodes), roots first, siblings ordered by their
+        configured position. `productCount` counts active products in the node and all of its descendants.
+      responses:
+        '200':
+          description: The category tree.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryTree'
+              examples:
+                tree:
+                  summary: Two root categories, one with a child
+                  value:
+                    categories:
+                      - id: 0193f0a0-0000-7000-8000-000000000001
+                        slug:
+                          en: home-kitchen
+                          tr: ev-ve-mutfak
+                        name:
+                          en: Home & Kitchen
+                          tr: Ev ve Mutfak
+                        productCount: 2
+                        children:
+                          - id: 0193f0a0-0000-7000-8000-000000000002
+                            slug:
+                              en: cookware
+                              tr: pisirme-gerecleri
+                            name:
+                              en: Cookware
+                              tr: Pişirme Gereçleri
+                            productCount: 2
+                            children: []
+                      - id: 0193f0a0-0000-7000-8000-000000000003
+                        slug:
+                          en: shoes
+                          tr: ayakkabi
+                        name:
+                          en: Shoes
+                          tr: Ayakkabı
+                        productCount: 0
+                        children: []
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  parameters:
+    CategoryIdQuery:
+      name: categoryId
+      in: query
+      required: false
+      description: Only products in this category or any of its descendants.
+      schema:
+        type: string
+        format: uuid
+      example: 0193f0a0-0000-7000-8000-000000000002
+    MinPriceQuery:
+      name: minPrice
+      in: query
+      required: false
+      description: Inclusive lower price bound, in the catalog base currency. Must not exceed `maxPrice`.
+      schema:
+        $ref: '#/components/schemas/DecimalAmountInput'
+      example: '500'
+    MaxPriceQuery:
+      name: maxPrice
+      in: query
+      required: false
+      description: Inclusive upper price bound, in the catalog base currency.
+      schema:
+        $ref: '#/components/schemas/DecimalAmountInput'
+      example: '1500.00'
+    PageQuery:
+      name: page
+      in: query
+      required: false
+      description: Zero-based page index.
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        maximum: 10000
+        default: 0
+      example: 0
+    SizeQuery:
+      name: size
+      in: query
+      required: false
+      description: Page size.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 24
+      example: 24
+    ProductSortQuery:
+      name: sort
+      in: query
+      required: false
+      description: Sort order. Ties are broken by product id.
+      schema:
+        $ref: '#/components/schemas/ProductSort'
+      example: price_asc
+    ProductIdPath:
+      name: productId
+      in: path
+      required: true
+      description: Product id (UUIDv7).
+      schema:
+        type: string
+        format: uuid
+      example: 0193f0a1-4c2e-7b5d-9a10-3e5f7c9d1b2a
+    ProductSlugPath:
+      name: slug
+      in: path
+      required: true
+      description: Product slug in either locale.
+      schema:
+        $ref: '#/components/schemas/Slug'
+      example: kuzina-yapismaz-kizartma-tavasi-28-cm-b07kxq9rz4
+
+  responses:
+    BadRequest:
+      description: Invalid path or query parameters.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            validationError:
+              summary: Two invalid query parameters
+              value:
+                type: /problems/validation-error
+                title: Invalid request parameters
+                status: 400
+                detail: 2 request parameters are invalid.
+                instance: /api/v1/products
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                errors:
+                  - name: size
+                    in: query
+                    reason: must be less than or equal to 100
+                  - name: minPrice
+                    in: query
+                    reason: must not be greater than maxPrice
+    NotFound:
+      description: The resource does not exist or is not active.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            productNotFound:
+              summary: Unknown product id
+              value:
+                type: /problems/not-found
+                title: Resource not found
+                status: 404
+                detail: No active product with id 0193f0a1-4c2e-7b5d-9a10-3e5f7c9d1b2a.
+                instance: /api/v1/products/0193f0a1-4c2e-7b5d-9a10-3e5f7c9d1b2a
+                traceId: 0af7651916cd43dd8448eb211c80319c
+    InternalError:
+      description: Unexpected server error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            internalError:
+              summary: Unexpected failure
+              value:
+                type: /problems/internal-error
+                title: Internal server error
+                status: 500
+                detail: An unexpected error occurred. Quote the traceId when reporting it.
+                instance: /api/v1/categories
+                traceId: 5b8efff798038103d269b633813fc60c
+
+  examples:
+    ProductDetailFryingPan:
+      summary: An in-stock product with description, highlights and attributes
+      value:
+        id: 0193f0a1-4c2e-7b5d-9a10-3e5f7c9d1b2a
+        sku: B07KXQ9RZ4
+        slug:
+          en: kuzina-non-stick-frying-pan-28-cm-b07kxq9rz4
+          tr: kuzina-yapismaz-kizartma-tavasi-28-cm-b07kxq9rz4
+        name:
+          en: Kuzina Non-Stick Frying Pan, 28 cm
+          tr: Kuzina Yapışmaz Kızartma Tavası, 28 cm
+        brand: Kuzina
+        price:
+          amount: '1299.90'
+          currency: TRY
+        inStock: true
+        primaryImage:
+          url: https://amazon-berkeley-objects.s3.amazonaws.com/images/small/6a/6a1f2e3d.jpg
+          width: 256
+          height: 256
+        category:
+          id: 0193f0a0-0000-7000-8000-000000000002
+          slug:
+            en: cookware
+            tr: pisirme-gerecleri
+          name:
+            en: Cookware
+            tr: Pişirme Gereçleri
+        description:
+          en: Aluminium frying pan with a three-layer non-stick coating, suitable for all hobs except induction.
+          tr: Üç katmanlı yapışmaz kaplamalı alüminyum tava; indüksiyon hariç tüm ocaklara uygundur.
+        highlights:
+          en:
+            - 28 cm diameter
+            - PFOA-free non-stick coating
+            - Dishwasher safe
+          tr:
+            - 28 cm çap
+            - PFOA içermeyen yapışmaz kaplama
+            - Bulaşık makinesinde yıkanabilir
+        attributes:
+          color:
+            en: Black
+            tr: Siyah
+          material:
+            en: Aluminium
+            tr: Alüminyum
+        stockQuantity: 42
+        images:
+          - url: https://amazon-berkeley-objects.s3.amazonaws.com/images/small/6a/6a1f2e3d.jpg
+            width: 256
+            height: 256
+          - url: https://amazon-berkeley-objects.s3.amazonaws.com/images/small/b2/b24c8a90.jpg
+            width: 256
+            height: 256
+        categoryPath:
+          - id: 0193f0a0-0000-7000-8000-000000000001
+            slug:
+              en: home-kitchen
+              tr: ev-ve-mutfak
+            name:
+              en: Home & Kitchen
+              tr: Ev ve Mutfak
+          - id: 0193f0a0-0000-7000-8000-000000000002
+            slug:
+              en: cookware
+              tr: pisirme-gerecleri
+            name:
+              en: Cookware
+              tr: Pişirme Gereçleri
+        createdAt: '2026-12-09T10:15:30Z'
+        updatedAt: '2026-12-09T10:15:30Z'
+
+  schemas:
+    LocalizedText:
+      type: object
+      description: A human-readable text in both content locales. Both are always present and non-empty.
+      required: [en, tr]
+      properties:
+        en:
+          type: string
+          minLength: 1
+          description: English (primary) text.
+        tr:
+          type: string
+          minLength: 1
+          description: Turkish text (machine-translated from English for the seed catalog).
+      examples:
+        - en: Cookware
+          tr: Pişirme Gereçleri
+
+    LocalizedTextList:
+      type: object
+      description: An ordered list of short texts (e.g. bullet points) in both locales. Lists may be empty.
+      required: [en, tr]
+      properties:
+        en:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        tr:
+          type: array
+          items:
+            type: string
+            minLength: 1
+      examples:
+        - en: [28 cm diameter, Dishwasher safe]
+          tr: [28 cm çap, Bulaşık makinesinde yıkanabilir]
+
+    Slug:
+      type: string
+      description: URL slug (lowercase ASCII letters, digits and single hyphens).
+      pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+      minLength: 1
+      maxLength: 128
+      examples:
+        - kuzina-non-stick-frying-pan-28-cm-b07kxq9rz4
+
+    LocalizedSlug:
+      type: object
+      description: One slug per locale. Product slugs end with the lowercased SKU and are unique across both locales.
+      required: [en, tr]
+      properties:
+        en:
+          $ref: '#/components/schemas/Slug'
+        tr:
+          $ref: '#/components/schemas/Slug'
+      examples:
+        - en: cookware
+          tr: pisirme-gerecleri
+
+    DecimalAmount:
+      type: string
+      description: Non-negative decimal amount with exactly two fraction digits.
+      pattern: '^(0|[1-9][0-9]{0,9})\.[0-9]{2}$'
+      examples:
+        - '1299.90'
+
+    DecimalAmountInput:
+      type: string
+      description: Non-negative decimal amount with up to two fraction digits (used in filters).
+      pattern: '^(0|[1-9][0-9]{0,9})(\.[0-9]{1,2})?$'
+      examples:
+        - '1500'
+        - '1500.5'
+
+    CurrencyCode:
+      type: string
+      description: ISO 4217 alphabetic currency code. The Phase 1 catalog uses `TRY` only.
+      pattern: '^[A-Z]{3}$'
+      examples:
+        - TRY
+
+    Money:
+      type: object
+      description: An exact monetary amount (ADR-0006).
+      required: [amount, currency]
+      properties:
+        amount:
+          $ref: '#/components/schemas/DecimalAmount'
+        currency:
+          $ref: '#/components/schemas/CurrencyCode'
+      examples:
+        - amount: '1299.90'
+          currency: TRY
+
+    ProductImage:
+      type: object
+      description: A product image. The first image of a product is its primary image.
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+          description: Absolute HTTPS URL of the image.
+        width:
+          type: integer
+          minimum: 1
+          description: Width in pixels, when known.
+        height:
+          type: integer
+          minimum: 1
+          description: Height in pixels, when known.
+      examples:
+        - url: https://amazon-berkeley-objects.s3.amazonaws.com/images/small/6a/6a1f2e3d.jpg
+          width: 256
+          height: 256
+
+    ProductAttributes:
+      type: object
+      description: |
+        Additional product attributes keyed by a stable snake_case key (e.g. `color`, `material`). Values are
+        localized. Display labels for keys come from the storefront's i18n messages.
+      propertyNames:
+        pattern: '^[a-z][a-z0-9_]{0,39}$'
+      additionalProperties:
+        $ref: '#/components/schemas/LocalizedText'
+      examples:
+        - color:
+            en: Black
+            tr: Siyah
+          material:
+            en: Aluminium
+            tr: Alüminyum
+
+    ProductSort:
+      type: string
+      description: |
+        - `newest`: most recently created first (default)
+        - `price_asc` / `price_desc`: by price
+        - `name_en_asc`: by English name (ICU `en` collation)
+        - `name_tr_asc`: by Turkish name (ICU `tr` collation)
+      enum: [newest, price_asc, price_desc, name_en_asc, name_tr_asc]
+      default: newest
+      examples:
+        - price_asc
+
+    CategoryRef:
+      type: object
+      description: A reference to a category, with enough data to render a link or a breadcrumb.
+      required: [id, slug, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          $ref: '#/components/schemas/LocalizedSlug'
+        name:
+          $ref: '#/components/schemas/LocalizedText'
+      examples:
+        - id: 0193f0a0-0000-7000-8000-000000000002
+          slug:
+            en: cookware
+            tr: pisirme-gerecleri
+          name:
+            en: Cookware
+            tr: Pişirme Gereçleri
+
+    CategoryNode:
+      description: A category with its children (recursive).
+      allOf:
+        - $ref: '#/components/schemas/CategoryRef'
+        - type: object
+          required: [productCount, children]
+          properties:
+            productCount:
+              type: integer
+              format: int32
+              minimum: 0
+              description: Active products in this category and all of its descendants.
+            children:
+              type: array
+              items:
+                $ref: '#/components/schemas/CategoryNode'
+      examples:
+        - id: 0193f0a0-0000-7000-8000-000000000002
+          slug:
+            en: cookware
+            tr: pisirme-gerecleri
+          name:
+            en: Cookware
+            tr: Pişirme Gereçleri
+          productCount: 2
+          children: []
+
+    CategoryTree:
+      type: object
+      description: The complete category hierarchy.
+      required: [categories]
+      properties:
+        categories:
+          type: array
+          description: Root categories ordered by position.
+          items:
+            $ref: '#/components/schemas/CategoryNode'
+      examples:
+        - categories:
+            - id: 0193f0a0-0000-7000-8000-000000000003
+              slug:
+                en: shoes
+                tr: ayakkabi
+              name:
+                en: Shoes
+                tr: Ayakkabı
+              productCount: 0
+              children: []
+
+    ProductSummary:
+      type: object
+      description: The fields needed to render a product card in a listing.
+      required: [id, sku, slug, name, price, inStock, category]
+      properties:
+        id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          description: Merchant SKU (the ABO item id for the seed catalog). Unique.
+          pattern: '^[A-Z0-9][A-Z0-9-]{2,39}$'
+        slug:
+          $ref: '#/components/schemas/LocalizedSlug'
+        name:
+          $ref: '#/components/schemas/LocalizedText'
+        brand:
+          type: string
+          minLength: 1
+          description: Brand name (not translated). Omitted when unknown.
+        price:
+          $ref: '#/components/schemas/Money'
+        inStock:
+          type: boolean
+          description: True when at least one unit is in stock.
+        primaryImage:
+          $ref: '#/components/schemas/ProductImage'
+        category:
+          $ref: '#/components/schemas/CategoryRef'
+      examples:
+        - id: 0193f0a1-4c2e-7b5d-9a10-3e5f7c9d1b2a
+          sku: B07KXQ9RZ4
+          slug:
+            en: kuzina-non-stick-frying-pan-28-cm-b07kxq9rz4
+            tr: kuzina-yapismaz-kizartma-tavasi-28-cm-b07kxq9rz4
+          name:
+            en: Kuzina Non-Stick Frying Pan, 28 cm
+            tr: Kuzina Yapışmaz Kızartma Tavası, 28 cm
+          brand: Kuzina
+          price:
+            amount: '1299.90'
+            currency: TRY
+          inStock: true
+          primaryImage:
+            url: https://amazon-berkeley-objects.s3.amazonaws.com/images/small/6a/6a1f2e3d.jpg
+            width: 256
+            height: 256
+          category:
+            id: 0193f0a0-0000-7000-8000-000000000002
+            slug:
+              en: cookware
+              tr: pisirme-gerecleri
+            name:
+              en: Cookware
+              tr: Pişirme Gereçleri
+
+    ProductDetail:
+      description: The full product, as shown on a product detail page.
+      allOf:
+        - $ref: '#/components/schemas/ProductSummary'
+        - type: object
+          required: [highlights, attributes, stockQuantity, images, categoryPath, createdAt, updatedAt]
+          properties:
+            description:
+              $ref: '#/components/schemas/LocalizedText'
+            highlights:
+              $ref: '#/components/schemas/LocalizedTextList'
+            attributes:
+              $ref: '#/components/schemas/ProductAttributes'
+            stockQuantity:
+              type: integer
+              format: int32
+              minimum: 0
+            images:
+              type: array
+              description: All images, primary first. May be empty.
+              items:
+                $ref: '#/components/schemas/ProductImage'
+            categoryPath:
+              type: array
+              description: Breadcrumb from the root category to the product's category (inclusive).
+              minItems: 1
+              items:
+                $ref: '#/components/schemas/CategoryRef'
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+      examples:
+        - id: 0193f0a1-5d3f-7c6e-8b21-4f6a8d0e2c3b
+          sku: B08LMN3QWE
+          slug:
+            en: kuzina-stainless-steel-saucepan-18-cm-b08lmn3qwe
+            tr: kuzina-paslanmaz-celik-sos-tenceresi-18-cm-b08lmn3qwe
+          name:
+            en: Kuzina Stainless Steel Saucepan, 18 cm
+            tr: Kuzina Paslanmaz Çelik Sos Tenceresi, 18 cm
+          price:
+            amount: '849.50'
+            currency: TRY
+          inStock: false
+          category:
+            id: 0193f0a0-0000-7000-8000-000000000002
+            slug:
+              en: cookware
+              tr: pisirme-gerecleri
+            name:
+              en: Cookware
+              tr: Pişirme Gereçleri
+          highlights:
+            en: []
+            tr: []
+          attributes: {}
+          stockQuantity: 0
+          images: []
+          categoryPath:
+            - id: 0193f0a0-0000-7000-8000-000000000001
+              slug:
+                en: home-kitchen
+                tr: ev-ve-mutfak
+              name:
+                en: Home & Kitchen
+                tr: Ev ve Mutfak
+            - id: 0193f0a0-0000-7000-8000-000000000002
+              slug:
+                en: cookware
+                tr: pisirme-gerecleri
+              name:
+                en: Cookware
+                tr: Pişirme Gereçleri
+          createdAt: '2026-12-09T10:15:31Z'
+          updatedAt: '2026-12-09T11:02:00Z'
+
+    PageMetadata:
+      type: object
+      description: Pagination metadata, identical on every paged collection.
+      required: [number, size, totalElements, totalPages]
+      properties:
+        number:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Zero-based index of this page.
+        size:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Requested page size.
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
+        totalPages:
+          type: integer
+          format: int32
+          minimum: 0
+      examples:
+        - number: 0
+          size: 24
+          totalElements: 2
+          totalPages: 1
+
+    ProductPage:
+      type: object
+      description: A page of product summaries.
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductSummary'
+        page:
+          $ref: '#/components/schemas/PageMetadata'
+      examples:
+        - content: []
+          page:
+            number: 0
+            size: 24
+            totalElements: 0
+            totalPages: 0
+
+    InvalidParam:
+      type: object
+      description: One invalid request parameter (extension member of the validation-error problem type).
+      required: [name, in, reason]
+      properties:
+        name:
+          type: string
+          description: Parameter name as sent by the client.
+        in:
+          type: string
+          enum: [query, path]
+        reason:
+          type: string
+          description: Human-readable reason (English).
+      examples:
+        - name: size
+          in: query
+          reason: must be less than or equal to 100
+
+    Problem:
+      type: object
+      description: RFC 9457 problem details. Unknown members must be ignored by clients.
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: Problem type; see the table in the API description.
+        title:
+          type: string
+          description: Short, human-readable summary of the problem type (English).
+        status:
+          type: integer
+          format: int32
+          minimum: 100
+          maximum: 599
+        detail:
+          type: string
+          description: Explanation specific to this occurrence (English).
+        instance:
+          type: string
+          format: uri-reference
+          description: Request path of this occurrence.
+        traceId:
+          type: string
+          pattern: '^[0-9a-f]{32}$'
+          description: W3C trace id of the request, for correlating with Grafana Tempo.
+        errors:
+          type: array
+          description: Present for `/problems/validation-error`.
+          items:
+            $ref: '#/components/schemas/InvalidParam'
+      examples:
+        - type: /problems/not-found
+          title: Resource not found
+          status: 404
+          detail: No active product with slug kuzina-yapismaz-kizartma-tavasi-28-cm-b07kxq9rz4.
+          instance: /api/v1/products/by-slug/kuzina-yapismaz-kizartma-tavasi-28-cm-b07kxq9rz4
+          traceId: 0af7651916cd43dd8448eb211c80319c
