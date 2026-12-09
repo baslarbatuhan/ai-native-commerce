@@ -73,6 +73,7 @@ tasks:
   # --- Commerce service (Spring Boot, services/commerce) -----------------------------------------
   # Java always runs through `mise exec`, so JAVA_HOME is the pinned Java 25 and not a global JDK.
   # Extra Maven arguments go after `--`, e.g. `task commerce:test -- -Dit.test=CatalogImportIT`.
+  # On Windows they pass through `cmd /c`, so cmd metacharacters (& | ^ % < >) in them are not supported.
 
   commerce:test:
     desc: 'Build and test commerce: unit tests, Testcontainers ITs and the Spotless check (mvnw verify)'

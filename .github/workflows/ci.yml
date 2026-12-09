@@ -97,8 +97,10 @@ jobs:
         if: hashFiles('services/commerce/pom.xml') != ''
         uses: actions/cache@v6
         with:
-          path: ~/.m2/repository
-          key: maven-${{ runner.os }}-${{ hashFiles('services/commerce/pom.xml') }}
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('services/commerce/pom.xml', 'services/commerce/.mvn/wrapper/maven-wrapper.properties') }}
           restore-keys: maven-${{ runner.os }}-
 
       - name: Check that mvnw is executable
