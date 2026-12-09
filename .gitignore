@@ -22,6 +22,8 @@ secrets/
 CLAUDE.local.md
 # Agent git worktrees
 .claude/worktrees/
+# Playwright MCP session output (snapshots, console logs), written into the checkout root
+.playwright-mcp/
 
 # --- Java / Maven
 target/
