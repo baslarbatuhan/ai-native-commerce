@@ -19,4 +19,11 @@ interface CategoryRepository extends JpaRepository<Category, UUID> {
     @Query("select new com.ainativecommerce.commerce.catalog.internal.CategorySlugs(c.key, c.slugEn, c.slugTr)"
             + " from Category c")
     List<CategorySlugs> findAllSlugs();
+
+    /**
+     * Ids of the category {@code id} and all of its descendants (empty if it does not exist). {@code path} holds the
+     * ids from the root to each category, so containment is a GIN-indexed {@code @>} lookup.
+     */
+    @Query(value = "SELECT id FROM commerce.category WHERE path @> ARRAY[:id]::uuid[]", nativeQuery = true)
+    List<UUID> findSubtreeIds(UUID id);
 }
