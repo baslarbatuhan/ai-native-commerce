@@ -47,7 +47,7 @@ stay green.
 | `outbox` | API: `OutboxAppender`, `OutboxMessage`, `TraceParents`. `outbox.internal`: JDBC implementation. Shared module. |
 | `catalog` | API: `CatalogImport`, import commands (`CatalogImportBatch`, `CategoryImport`, `ProductImport`, ...), `ProductUpserted`. |
 | `catalog.internal` | Entities, repositories, `Slugger`, change detection (`ProductContent`), validator, `OutboxProjector`, import-file reader and `ImportFileLoader`. Read path: `CatalogQueries` (public, read-only) with public read models (`ProductListItem`, `ProductDetails`, `CategoryTreeNode`) and `ProductSort`/`ProductFilter`; entities and repositories stay package-private or unchanged. |
-| `catalog.web` | Controllers (`/api/v1/products`, `/api/v1/categories`), response DTOs, `ProblemDetailsAdvice` (RFC 9457 with the contract's problem types, `instance`, `traceId`) and `StrictParameterBinding` (strict `UUID`/sort editors). |
+| `catalog.web` | Controllers (`/api/v1/products`, `/api/v1/categories`), response DTOs, `ProblemDetailsAdvice` (RFC 9457 with the contract's problem types, `instance`, `traceId`) and `StrictParameterBinding` (strict `int`/`Integer`, `UUID` and sort editors). |
 
 Cross-module calls go through a module's API types or through events. Synchronous `@EventListener` is for
 work that must share the publisher's transaction (for example the outbox projection). Asynchronous

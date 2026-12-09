@@ -74,9 +74,11 @@ Cross-service data never leaves through a direct call. To publish an event for a
    `@PathVariable` (`@Min`, `@Max`, `@Pattern`, `@Size`). Spring MVC's built-in method validation raises
    `HandlerMethodValidationException`. **Do not** put `@Validated` on the controller (that switches to AOP and
    `ConstraintViolationException`). Cross-parameter rules throw `InvalidParametersException`.
-4. Typed parameters (`UUID`, enums) are converted by the custom editors in `StrictParameterBinding`
-   (`@InitBinder`). Do not use `Converter` beans for strictness: when a converter fails, Spring falls back to the
-   default property editors (lenient `UUIDEditor`, enum constant names).
+4. Typed parameters (`int`/`Integer`, `UUID`, enums) are converted by the custom editors in
+   `StrictParameterBinding` (`@InitBinder`). A new parameter type needs an editor there: Spring's defaults are
+   lenient (`NumberUtils` accepts `0x64`, `#10`, `+1`, `1 0`; `UUIDEditor` accepts `1-2-3-4-5`). Do not use
+   `Converter` beans for strictness: when a converter fails, Spring falls back to those default editors. In
+   `ParameterViolationIT`, write violating values percent-encoded (`%2B1`): a raw `+` in a query is a space.
 5. Errors: `ProblemDetailsAdvice` renders RFC 9457 problems with the contract types (`validation-error` with
    `errors[]`, `not-found`, `internal-error`), `instance` = request path and `traceId`. Throw an
    `ErrorResponseException` subclass for domain "not found" cases (see `ProductNotFoundException`). When a second
