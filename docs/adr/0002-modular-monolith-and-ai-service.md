@@ -9,6 +9,8 @@ tags: [architecture]
 
 # ADR-0002: Modular monolith for commerce plus one Python AI service
 
+> Refined by [ADR-0004](0004-catalog-search-sync-outbox.md) (outbox moved to 1.1). Cross-reference only; this decision is unchanged.
+
 ## Context
 
 The system needs a transactional commerce core (catalog, cart, orders, payments, customers) and AI capabilities

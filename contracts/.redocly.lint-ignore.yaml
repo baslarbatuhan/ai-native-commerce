@@ -1,0 +1,6 @@
+# Redocly lint ignore file (see contracts/redocly.yaml). Every entry needs a reason.
+# Format: <file path relative to this file> -> <rule id> -> list of JSON pointers.
+commerce.yaml:
+  # GET /api/v1/categories takes no parameters, so there is no client-caused (4xx) failure to document.
+  operation-4xx-response:
+    - '#/paths/~1api~1v1~1categories/get/responses'

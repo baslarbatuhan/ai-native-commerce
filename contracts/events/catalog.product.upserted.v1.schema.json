@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ai-native-commerce:event:catalog.product.upserted:v1",
+  "title": "catalog.product.upserted (schema_version 1)",
+  "description": "Payload of the outbox event written by commerce whenever a product is created or any field of this payload changes, including stockQuantity, status, price and categoryId/categoryPath (ADR-0004). An upsert that changes nothing emits no event. It is a full state snapshot: consumers upsert by productId and ignore payloads whose version is not newer than the one they hold. The payload is the `payload` column of the view commerce.catalog_events_v1; the envelope columns (id, tx_id, event_id, event_type, schema_version, aggregate_id, occurred_at, trace_parent), their types and the polling query are specified in contracts/events/catalog_events_v1.md. Shapes mirror contracts/commerce.yaml (ADR-0005, ADR-0006); optional members are omitted, never null.",
+  "type": "object",
+  "required": [
+    "productId",
+    "sku",
+    "version",
+    "status",
+    "categoryId",
+    "categoryPath",
+    "slug",
+    "name",
+    "highlights",
+    "attributes",
+    "price",
+    "stockQuantity",
+    "images",
+    "createdAt",
+    "updatedAt"
+  ],
+  "properties": {
+    "productId": { "type": "string", "format": "uuid" },
+    "sku": { "type": "string", "pattern": "^[A-Z0-9]{3,40}$" },
+    "version": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Monotonic per-product version (optimistic-lock counter). Higher wins."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["ACTIVE", "INACTIVE"],
+      "description": "INACTIVE products must be removed from (or hidden in) the search index."
+    },
+    "categoryId": { "type": "string", "format": "uuid" },
+    "categoryPath": {
+      "type": "array",
+      "description": "Category ids from the root to the product's category (inclusive), for descendant-aware filtering.",
+      "minItems": 1,
+      "items": { "type": "string", "format": "uuid" }
+    },
+    "slug": { "$ref": "#/$defs/LocalizedSlug" },
+    "name": { "$ref": "#/$defs/LocalizedText" },
+    "description": { "$ref": "#/$defs/LocalizedText" },
+    "highlights": { "$ref": "#/$defs/LocalizedTextList" },
+    "brand": { "type": "string", "minLength": 1 },
+    "attributes": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+      "additionalProperties": { "$ref": "#/$defs/LocalizedText" }
+    },
+    "price": { "$ref": "#/$defs/Money" },
+    "stockQuantity": { "type": "integer", "minimum": 0 },
+    "images": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/ProductImage" }
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  },
+  "$defs": {
+    "LocalizedText": {
+      "type": "object",
+      "required": ["en", "tr"],
+      "properties": {
+        "en": { "type": "string", "minLength": 1 },
+        "tr": { "type": "string", "minLength": 1 }
+      }
+    },
+    "LocalizedTextList": {
+      "type": "object",
+      "required": ["en", "tr"],
+      "properties": {
+        "en": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "tr": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "LocalizedSlug": {
+      "type": "object",
+      "required": ["en", "tr"],
+      "properties": {
+        "en": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 128 },
+        "tr": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 128 }
+      }
+    },
+    "Money": {
+      "type": "object",
+      "required": ["amount", "currency"],
+      "properties": {
+        "amount": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,9})\\.[0-9]{2}$" },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+      }
+    },
+    "ProductImage": {
+      "type": "object",
+      "required": ["url"],
+      "properties": {
+        "url": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 }
+      }
+    }
+  },
+  "examples": [
+    {
+      "productId": "0193f0a1-4c2e-7b5d-9a10-3e5f7c9d1b2a",
+      "sku": "B07KXQ9RZ4",
+      "version": 3,
+      "status": "ACTIVE",
+      "categoryId": "0193f0a0-0000-7000-8000-000000000002",
+      "categoryPath": ["0193f0a0-0000-7000-8000-000000000001", "0193f0a0-0000-7000-8000-000000000002"],
+      "slug": {
+        "en": "kuzina-non-stick-frying-pan-28-cm-b07kxq9rz4",
+        "tr": "kuzina-yapismaz-kizartma-tavasi-28-cm-b07kxq9rz4"
+      },
+      "name": {
+        "en": "Kuzina Non-Stick Frying Pan, 28 cm",
+        "tr": "Kuzina Yapışmaz Kızartma Tavası, 28 cm"
+      },
+      "description": {
+        "en": "Aluminium frying pan with a three-layer non-stick coating, suitable for all hobs except induction.",
+        "tr": "Üç katmanlı yapışmaz kaplamalı alüminyum tava; indüksiyon hariç tüm ocaklara uygundur."
+      },
+      "highlights": {
+        "en": ["28 cm diameter", "PFOA-free non-stick coating", "Dishwasher safe"],
+        "tr": ["28 cm çap", "PFOA içermeyen yapışmaz kaplama", "Bulaşık makinesinde yıkanabilir"]
+      },
+      "brand": "Kuzina",
+      "attributes": {
+        "color": { "en": "Black", "tr": "Siyah" },
+        "material": { "en": "Aluminium", "tr": "Alüminyum" }
+      },
+      "price": { "amount": "1299.90", "currency": "TRY" },
+      "stockQuantity": 42,
+      "images": [
+        {
+          "url": "https://amazon-berkeley-objects.s3.amazonaws.com/images/small/6a/6a1f2e3d.jpg",
+          "width": 256,
+          "height": 256
+        },
+        {
+          "url": "https://amazon-berkeley-objects.s3.amazonaws.com/images/small/b2/b24c8a90.jpg",
+          "width": 256,
+          "height": 256
+        }
+      ],
+      "createdAt": "2026-12-09T10:15:30Z",
+      "updatedAt": "2026-12-09T11:40:00Z"
+    }
+  ]
+}
