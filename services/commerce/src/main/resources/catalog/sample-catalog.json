@@ -1,0 +1,1143 @@
+{
+  "formatVersion": 1,
+  "categories": [
+    {
+      "key": "home-kitchen",
+      "position": 0,
+      "name": {
+        "en": "Home & Kitchen",
+        "tr": "Ev ve Mutfak"
+      }
+    },
+    {
+      "key": "home-kitchen/kitchen-accessories",
+      "position": 0,
+      "name": {
+        "en": "Kitchen Accessories",
+        "tr": "Mutfak Gereçleri"
+      }
+    },
+    {
+      "key": "home-kitchen/home-decoration",
+      "position": 1,
+      "name": {
+        "en": "Home Decoration",
+        "tr": "Ev Dekorasyonu"
+      }
+    },
+    {
+      "key": "fashion",
+      "position": 1,
+      "name": {
+        "en": "Fashion",
+        "tr": "Moda"
+      }
+    },
+    {
+      "key": "fashion/mens-shoes",
+      "position": 0,
+      "name": {
+        "en": "Men's Shoes",
+        "tr": "Erkek Ayakkabıları"
+      }
+    },
+    {
+      "key": "fashion/womens-bags",
+      "position": 1,
+      "name": {
+        "en": "Women's Bags",
+        "tr": "Kadın Çantaları"
+      }
+    }
+  ],
+  "products": [
+    {
+      "sku": "KITBRDBAM048",
+      "categoryKey": "home-kitchen/kitchen-accessories",
+      "name": {
+        "en": "Bamboo Spatula",
+        "tr": "Bambu Spatula"
+      },
+      "description": {
+        "en": "The Bamboo Spatula is a versatile kitchen tool made from eco-friendly bamboo. Ideal for flipping, stirring, and serving various dishes.",
+        "tr": "Bambu Spatula, çevre dostu bambudan yapılmış çok yönlü bir mutfak aletidir. Yemekleri çevirmek, karıştırmak ve servis etmek için idealdir."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 21.3 × 23.0 × 25.9 cm",
+          "1 month warranty"
+        ],
+        "tr": [
+          "Boyutlar: 21,3 × 23,0 × 25,9 cm",
+          "1 ay garanti"
+        ]
+      },
+      "attributes": {
+        "type": {
+          "en": "Utensils",
+          "tr": "Mutfak gereci"
+        },
+        "warranty": {
+          "en": "1 month warranty",
+          "tr": "1 ay garanti"
+        }
+      },
+      "price": {
+        "amount": "319.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 37,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/kitchen-accessories/bamboo-spatula/1.webp"
+        }
+      ]
+    },
+    {
+      "sku": "KITBRDBLA049",
+      "categoryKey": "home-kitchen/kitchen-accessories",
+      "name": {
+        "en": "Black Aluminium Cup",
+        "tr": "Siyah Alüminyum Bardak"
+      },
+      "description": {
+        "en": "The Black Aluminium Cup is a stylish and durable cup suitable for both hot and cold beverages. Its sleek black design adds a modern touch to your drinkware collection.",
+        "tr": "Siyah Alüminyum Bardak, sıcak ve soğuk içecekler için uygun, şık ve dayanıklı bir bardaktır. Zarif siyah tasarımı bardak koleksiyonunuza modern bir dokunuş katar."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 5.9 × 5.1 × 10.0 cm",
+          "1 year warranty"
+        ],
+        "tr": [
+          "Boyutlar: 5,9 × 5,1 × 10,0 cm",
+          "1 yıl garanti"
+        ]
+      },
+      "attributes": {
+        "type": {
+          "en": "Cups",
+          "tr": "Bardak"
+        },
+        "warranty": {
+          "en": "1 year warranty",
+          "tr": "1 yıl garanti"
+        }
+      },
+      "price": {
+        "amount": "239.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 75,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/kitchen-accessories/black-aluminium-cup/1.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/kitchen-accessories/black-aluminium-cup/2.webp"
+        }
+      ]
+    },
+    {
+      "sku": "KITBRDBLA050",
+      "categoryKey": "home-kitchen/kitchen-accessories",
+      "name": {
+        "en": "Black Whisk",
+        "tr": "Siyah Çırpma Teli"
+      },
+      "description": {
+        "en": "The Black Whisk is a kitchen essential for whisking and beating ingredients. Its ergonomic handle and sleek design make it a practical and stylish tool.",
+        "tr": "Siyah Çırpma Teli, malzemeleri çırpmak ve karıştırmak için temel bir mutfak aletidir. Ergonomik sapı ve şık tasarımıyla hem pratik hem göz alıcıdır."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 13.0 × 6.0 × 20.6 cm",
+          "3 months warranty"
+        ],
+        "tr": [
+          "Boyutlar: 13,0 × 6,0 × 20,6 cm",
+          "3 ay garanti"
+        ]
+      },
+      "attributes": {
+        "type": {
+          "en": "Utensils",
+          "tr": "Mutfak gereci"
+        },
+        "warranty": {
+          "en": "3 months warranty",
+          "tr": "3 ay garanti"
+        }
+      },
+      "price": {
+        "amount": "399.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 73,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/kitchen-accessories/black-whisk/1.webp"
+        }
+      ]
+    },
+    {
+      "sku": "KITBRDBOX051",
+      "categoryKey": "home-kitchen/kitchen-accessories",
+      "name": {
+        "en": "Boxed Blender",
+        "tr": "Kutulu Blender"
+      },
+      "description": {
+        "en": "The Boxed Blender is a powerful and compact blender perfect for smoothies, shakes, and more. Its convenient design and multiple functions make it a versatile kitchen appliance.",
+        "tr": "Kutulu Blender; smoothie, milkshake ve daha fazlası için güçlü ve kompakt bir blenderdır. Kullanışlı tasarımı ve çoklu fonksiyonlarıyla çok yönlü bir mutfak cihazıdır."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 9.1 × 19.4 × 17.6 cm",
+          "5 year warranty"
+        ],
+        "tr": [
+          "Boyutlar: 9,1 × 19,4 × 17,6 cm",
+          "5 yıl garanti"
+        ]
+      },
+      "attributes": {
+        "type": {
+          "en": "Blenders",
+          "tr": "Blender"
+        },
+        "warranty": {
+          "en": "5 year warranty",
+          "tr": "5 yıl garanti"
+        }
+      },
+      "price": {
+        "amount": "1599.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 0,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/kitchen-accessories/boxed-blender/1.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/kitchen-accessories/boxed-blender/2.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/kitchen-accessories/boxed-blender/3.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/kitchen-accessories/boxed-blender/4.webp"
+        }
+      ]
+    },
+    {
+      "sku": "KITBRDCAR052",
+      "categoryKey": "home-kitchen/kitchen-accessories",
+      "name": {
+        "en": "Carbon Steel Wok",
+        "tr": "Karbon Çelik Wok Tava"
+      },
+      "description": {
+        "en": "The Carbon Steel Wok is a versatile cooking pan suitable for stir-frying, sautéing, and deep frying. Its sturdy construction ensures even heat distribution for delicious meals.",
+        "tr": "Karbon Çelik Wok, sote, kavurma ve derin kızartma için uygun çok yönlü bir pişirme tavasıdır. Sağlam yapısı ısının eşit dağılmasını sağlar."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 27.7 × 7.5 × 10.1 cm",
+          "2 year warranty"
+        ],
+        "tr": [
+          "Boyutlar: 27,7 × 7,5 × 10,1 cm",
+          "2 yıl garanti"
+        ]
+      },
+      "attributes": {
+        "type": {
+          "en": "Woks",
+          "tr": "Wok tava"
+        },
+        "warranty": {
+          "en": "2 year warranty",
+          "tr": "2 yıl garanti"
+        }
+      },
+      "price": {
+        "amount": "1199.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 40,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/kitchen-accessories/carbon-steel-wok/1.webp"
+        }
+      ]
+    },
+    {
+      "sku": "KITBRDCHO053",
+      "categoryKey": "home-kitchen/kitchen-accessories",
+      "name": {
+        "en": "Chopping Board",
+        "tr": "Kesme Tahtası"
+      },
+      "description": {
+        "en": "The Chopping Board is an essential kitchen accessory for food preparation. Made from durable material, it provides a safe and hygienic surface for cutting and chopping.",
+        "tr": "Kesme Tahtası, yemek hazırlığı için vazgeçilmez bir mutfak aksesuarıdır. Dayanıklı malzemeden üretilmiştir; doğrama ve kesme için güvenli ve hijyenik bir yüzey sunar."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 15.6 × 6.9 × 8.5 cm",
+          "3 months warranty"
+        ],
+        "tr": [
+          "Boyutlar: 15,6 × 6,9 × 8,5 cm",
+          "3 ay garanti"
+        ]
+      },
+      "attributes": {
+        "type": {
+          "en": "Cutting boards",
+          "tr": "Kesme tahtası"
+        },
+        "warranty": {
+          "en": "3 months warranty",
+          "tr": "3 ay garanti"
+        }
+      },
+      "price": {
+        "amount": "519.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 14,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/kitchen-accessories/chopping-board/1.webp"
+        }
+      ]
+    },
+    {
+      "sku": "KITBRDCIT054",
+      "categoryKey": "home-kitchen/kitchen-accessories",
+      "name": {
+        "en": "Citrus Squeezer Yellow",
+        "tr": "Sarı Narenciye Sıkacağı"
+      },
+      "description": {
+        "en": "The Citrus Squeezer in Yellow is a handy tool for extracting juice from citrus fruits. Its vibrant color adds a cheerful touch to your kitchen gadgets.",
+        "tr": "Sarı Narenciye Sıkacağı, narenciye meyvelerinin suyunu çıkarmak için pratik bir alettir. Canlı rengi mutfağınıza neşeli bir dokunuş katar."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 17.2 × 26.8 × 16.3 cm",
+          "2 year warranty"
+        ],
+        "tr": [
+          "Boyutlar: 17,2 × 26,8 × 16,3 cm",
+          "2 yıl garanti"
+        ]
+      },
+      "attributes": {
+        "type": {
+          "en": "Juicers",
+          "tr": "Meyve sıkacağı"
+        },
+        "warranty": {
+          "en": "2 year warranty",
+          "tr": "2 yıl garanti"
+        }
+      },
+      "price": {
+        "amount": "359.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 22,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/kitchen-accessories/citrus-squeezer-yellow/1.webp"
+        }
+      ]
+    },
+    {
+      "sku": "KITBRDSLI055",
+      "categoryKey": "home-kitchen/kitchen-accessories",
+      "name": {
+        "en": "Egg Slicer",
+        "tr": "Yumurta Dilimleyici"
+      },
+      "price": {
+        "amount": "279.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 40,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/kitchen-accessories/egg-slicer/1.webp"
+        }
+      ]
+    },
+    {
+      "sku": "KITBRDELE056",
+      "categoryKey": "home-kitchen/kitchen-accessories",
+      "name": {
+        "en": "Electric Stove",
+        "tr": "Elektrikli Ocak"
+      },
+      "description": {
+        "en": "The Electric Stove provides a portable and efficient cooking solution. Ideal for small kitchens or as an additional cooking surface for various culinary needs.",
+        "tr": "Elektrikli Ocak, taşınabilir ve verimli bir pişirme çözümüdür. Küçük mutfaklar için ya da ek bir pişirme yüzeyi olarak idealdir."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 24.2 × 22.6 × 27.5 cm",
+          "2 year warranty"
+        ],
+        "tr": [
+          "Boyutlar: 24,2 × 22,6 × 27,5 cm",
+          "2 yıl garanti"
+        ]
+      },
+      "attributes": {
+        "type": {
+          "en": "Cooktops",
+          "tr": "Ocak"
+        },
+        "warranty": {
+          "en": "2 year warranty",
+          "tr": "2 yıl garanti"
+        }
+      },
+      "price": {
+        "amount": "1999.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 21,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/kitchen-accessories/electric-stove/1.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/kitchen-accessories/electric-stove/2.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/kitchen-accessories/electric-stove/3.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/kitchen-accessories/electric-stove/4.webp"
+        }
+      ]
+    },
+    {
+      "sku": "HOMBRDDEC043",
+      "categoryKey": "home-kitchen/home-decoration",
+      "name": {
+        "en": "Decoration Swing",
+        "tr": "Dekoratif Salıncak"
+      },
+      "description": {
+        "en": "The Decoration Swing is a charming addition to your home decor. Crafted with intricate details, it adds a touch of elegance and whimsy to any room.",
+        "tr": "Dekoratif Salıncak, ev dekorunuza çekici bir katkıdır. İnce ayrıntılarla işlenmiş olup her odaya zarafet ve neşe katar."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 23.8 × 15.2 × 26.1 cm",
+          "1 week warranty"
+        ],
+        "tr": [
+          "Boyutlar: 23,8 × 15,2 × 26,1 cm",
+          "1 hafta garanti"
+        ]
+      },
+      "attributes": {
+        "type": {
+          "en": "Swing",
+          "tr": "Salıncak"
+        },
+        "warranty": {
+          "en": "1 week warranty",
+          "tr": "1 hafta garanti"
+        }
+      },
+      "price": {
+        "amount": "2399.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 47,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/home-decoration/decoration-swing/1.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/home-decoration/decoration-swing/2.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/home-decoration/decoration-swing/3.webp"
+        }
+      ]
+    },
+    {
+      "sku": "HOMBRDFAM044",
+      "categoryKey": "home-kitchen/home-decoration",
+      "name": {
+        "en": "Family Tree Photo Frame",
+        "tr": "Soy Ağacı Fotoğraf Çerçevesi"
+      },
+      "description": {
+        "en": "The Family Tree Photo Frame is a sentimental and stylish way to display your cherished family memories. With multiple photo slots, it tells the story of your loved ones.",
+        "tr": "Soy Ağacı Fotoğraf Çerçevesi, değerli aile anılarınızı sergilemenin duygusal ve şık bir yoludur. Birden çok fotoğraf yuvasıyla ailenizin hikâyesini anlatır."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 17.3 × 14.8 × 29.1 cm",
+          "1 month warranty"
+        ],
+        "tr": [
+          "Boyutlar: 17,3 × 14,8 × 29,1 cm",
+          "1 ay garanti"
+        ]
+      },
+      "attributes": {
+        "type": {
+          "en": "Photo frame",
+          "tr": "Fotoğraf çerçevesi"
+        },
+        "warranty": {
+          "en": "1 month warranty",
+          "tr": "1 ay garanti"
+        }
+      },
+      "price": {
+        "amount": "1199.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 77,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/home-decoration/family-tree-photo-frame/1.webp"
+        }
+      ]
+    },
+    {
+      "sku": "HOMBRDHOU045",
+      "categoryKey": "home-kitchen/home-decoration",
+      "name": {
+        "en": "House Showpiece Plant",
+        "tr": "Dekoratif Yapay Bitki"
+      },
+      "description": {
+        "en": "The House Showpiece Plant is an artificial plant that brings a touch of nature to your home without the need for maintenance. It adds greenery and style to any space.",
+        "tr": "Dekoratif Yapay Bitki, bakım gerektirmeden evinize doğanın dokunuşunu getirir. Her alana yeşillik ve stil katar."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 8.6 × 14.6 × 17.2 cm",
+          "1 year warranty"
+        ],
+        "tr": [
+          "Boyutlar: 8,6 × 14,6 × 17,2 cm",
+          "1 yıl garanti"
+        ]
+      },
+      "attributes": {
+        "type": {
+          "en": "Artificial plants",
+          "tr": "Yapay bitki"
+        },
+        "warranty": {
+          "en": "1 year warranty",
+          "tr": "1 yıl garanti"
+        }
+      },
+      "price": {
+        "amount": "1599.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 28,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/home-decoration/house-showpiece-plant/1.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/home-decoration/house-showpiece-plant/2.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/home-decoration/house-showpiece-plant/3.webp"
+        }
+      ]
+    },
+    {
+      "sku": "HOMBRDPLA046",
+      "categoryKey": "home-kitchen/home-decoration",
+      "name": {
+        "en": "Plant Pot",
+        "tr": "Saksı"
+      },
+      "price": {
+        "amount": "599.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 59,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/home-decoration/plant-pot/1.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/home-decoration/plant-pot/2.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/home-decoration/plant-pot/3.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/home-decoration/plant-pot/4.webp"
+        }
+      ]
+    },
+    {
+      "sku": "HOMBRDTAB047",
+      "categoryKey": "home-kitchen/home-decoration",
+      "name": {
+        "en": "Table Lamp",
+        "tr": "Masa Lambası"
+      },
+      "description": {
+        "en": "The Table Lamp is a functional and decorative lighting solution for your living space. With a modern design, it provides both ambient and task lighting, enhancing the atmosphere.",
+        "tr": "Masa Lambası, yaşam alanınız için işlevsel ve dekoratif bir aydınlatma çözümüdür. Modern tasarımıyla hem ortam hem de çalışma aydınlatması sağlar."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 9.0 × 13.4 × 5.7 cm",
+          "3 months warranty"
+        ],
+        "tr": [
+          "Boyutlar: 9,0 × 13,4 × 5,7 cm",
+          "3 ay garanti"
+        ]
+      },
+      "attributes": {
+        "type": {
+          "en": "Lighting",
+          "tr": "Aydınlatma"
+        },
+        "warranty": {
+          "en": "3 months warranty",
+          "tr": "3 ay garanti"
+        }
+      },
+      "price": {
+        "amount": "1999.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 0,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/home-decoration/table-lamp/1.webp"
+        }
+      ]
+    },
+    {
+      "sku": "MENNIKNIK088",
+      "categoryKey": "fashion/mens-shoes",
+      "name": {
+        "en": "Nike Air Jordan 1 Red And Black",
+        "tr": "Nike Air Jordan 1 Kırmızı Siyah"
+      },
+      "description": {
+        "en": "The Nike Air Jordan 1 in Red and Black is an iconic basketball sneaker known for its stylish design and high-performance features, making it a favorite among sneaker enthusiasts and athletes.",
+        "tr": "Kırmızı ve siyah Nike Air Jordan 1, şık tasarımı ve yüksek performans özellikleriyle bilinen ikonik bir basketbol ayakkabısıdır; sneaker meraklılarının favorisidir."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 17.4 × 9.5 × 27.0 cm",
+          "1 year warranty"
+        ],
+        "tr": [
+          "Boyutlar: 17,4 × 9,5 × 27,0 cm",
+          "1 yıl garanti"
+        ]
+      },
+      "brand": "Nike",
+      "attributes": {
+        "type": {
+          "en": "Athletic shoes",
+          "tr": "Spor ayakkabı"
+        },
+        "warranty": {
+          "en": "1 year warranty",
+          "tr": "1 yıl garanti"
+        }
+      },
+      "price": {
+        "amount": "5999.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 0,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/mens-shoes/nike-air-jordan-1-red-and-black/1.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/mens-shoes/nike-air-jordan-1-red-and-black/2.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/mens-shoes/nike-air-jordan-1-red-and-black/3.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/mens-shoes/nike-air-jordan-1-red-and-black/4.webp"
+        }
+      ]
+    },
+    {
+      "sku": "MENNIKNIK089",
+      "categoryKey": "fashion/mens-shoes",
+      "name": {
+        "en": "Nike Baseball Cleats",
+        "tr": "Nike Beyzbol Kramponu"
+      },
+      "description": {
+        "en": "Nike Baseball Cleats are designed for maximum traction and performance on the baseball field. They provide stability and support for players during games and practices.",
+        "tr": "Nike Beyzbol Kramponu, beyzbol sahasında en yüksek tutuş ve performans için tasarlanmıştır. Maç ve antrenman sırasında denge ve destek sağlar."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 11.8 × 26.6 × 19.6 cm",
+          "6 months warranty"
+        ],
+        "tr": [
+          "Boyutlar: 11,8 × 26,6 × 19,6 cm",
+          "6 ay garanti"
+        ]
+      },
+      "brand": "Nike",
+      "attributes": {
+        "type": {
+          "en": "Sports cleats",
+          "tr": "Krampon"
+        },
+        "warranty": {
+          "en": "6 months warranty",
+          "tr": "6 ay garanti"
+        }
+      },
+      "price": {
+        "amount": "3199.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 12,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/mens-shoes/nike-baseball-cleats/1.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/mens-shoes/nike-baseball-cleats/2.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/mens-shoes/nike-baseball-cleats/3.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/mens-shoes/nike-baseball-cleats/4.webp"
+        }
+      ]
+    },
+    {
+      "sku": "MENPUMPUM090",
+      "categoryKey": "fashion/mens-shoes",
+      "name": {
+        "en": "Puma Future Rider Trainers",
+        "tr": "Puma Future Rider Spor Ayakkabı"
+      },
+      "description": {
+        "en": "The Puma Future Rider Trainers offer a blend of retro style and modern comfort. Perfect for casual wear, these trainers provide a fashionable and comfortable option for everyday use.",
+        "tr": "Puma Future Rider, retro tarzı modern konforla birleştirir. Günlük kullanım için şık ve rahat bir seçenektir."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 17.4 × 15.6 × 23.1 cm",
+          "5 year warranty"
+        ],
+        "tr": [
+          "Boyutlar: 17,4 × 15,6 × 23,1 cm",
+          "5 yıl garanti"
+        ]
+      },
+      "brand": "Puma",
+      "attributes": {
+        "type": {
+          "en": "Casual shoes",
+          "tr": "Günlük ayakkabı"
+        },
+        "warranty": {
+          "en": "5 year warranty",
+          "tr": "5 yıl garanti"
+        }
+      },
+      "price": {
+        "amount": "3599.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 90,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/mens-shoes/puma-future-rider-trainers/1.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/mens-shoes/puma-future-rider-trainers/2.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/mens-shoes/puma-future-rider-trainers/3.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/mens-shoes/puma-future-rider-trainers/4.webp"
+        }
+      ]
+    },
+    {
+      "sku": "MENOFFSPO091",
+      "categoryKey": "fashion/mens-shoes",
+      "name": {
+        "en": "Sports Sneakers Off White & Red",
+        "tr": "Off White ve Kırmızı Spor Ayakkabı"
+      },
+      "description": {
+        "en": "The Sports Sneakers in Off White and Red combine style and functionality, making them a fashionable choice for sports enthusiasts. The red and off-white color combination adds a bold and energetic touch.",
+        "tr": "Off White ve kırmızı renkli bu spor ayakkabı stil ile işlevselliği bir araya getirir; spor tutkunları için moda bir tercihtir."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 14.4 × 23.4 × 12.8 cm",
+          "1 week warranty"
+        ],
+        "tr": [
+          "Boyutlar: 14,4 × 23,4 × 12,8 cm",
+          "1 hafta garanti"
+        ]
+      },
+      "brand": "Off White",
+      "attributes": {
+        "type": {
+          "en": "Athletic shoes",
+          "tr": "Spor ayakkabı"
+        },
+        "warranty": {
+          "en": "1 week warranty",
+          "tr": "1 hafta garanti"
+        }
+      },
+      "price": {
+        "amount": "4799.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 17,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/mens-shoes/sports-sneakers-off-white-%26-red/1.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/mens-shoes/sports-sneakers-off-white-%26-red/2.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/mens-shoes/sports-sneakers-off-white-%26-red/3.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/mens-shoes/sports-sneakers-off-white-%26-red/4.webp"
+        }
+      ]
+    },
+    {
+      "sku": "MENOFFSPO092",
+      "categoryKey": "fashion/mens-shoes",
+      "status": "INACTIVE",
+      "name": {
+        "en": "Sports Sneakers Off White Red",
+        "tr": "Off White Kırmızı Spor Ayakkabı"
+      },
+      "description": {
+        "en": "Another variant of the Sports Sneakers in Off White Red, featuring a unique design. These sneakers offer style and comfort for casual occasions.",
+        "tr": "Off White Kırmızı spor ayakkabının özgün tasarımlı bir başka modeli. Günlük kullanımda stil ve konfor sunar."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 21.4 × 9.9 × 28.5 cm",
+          "3 months warranty"
+        ],
+        "tr": [
+          "Boyutlar: 21,4 × 9,9 × 28,5 cm",
+          "3 ay garanti"
+        ]
+      },
+      "brand": "Off White",
+      "attributes": {
+        "type": {
+          "en": "Casual shoes",
+          "tr": "Günlük ayakkabı"
+        },
+        "warranty": {
+          "en": "3 months warranty",
+          "tr": "3 ay garanti"
+        }
+      },
+      "price": {
+        "amount": "4399.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 62,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/mens-shoes/sports-sneakers-off-white-red/1.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/mens-shoes/sports-sneakers-off-white-red/2.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/mens-shoes/sports-sneakers-off-white-red/3.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/mens-shoes/sports-sneakers-off-white-red/4.webp"
+        }
+      ]
+    },
+    {
+      "sku": "WOMFASBLU172",
+      "categoryKey": "fashion/womens-bags",
+      "name": {
+        "en": "Blue Women's Handbag",
+        "tr": "Mavi Kadın El Çantası"
+      },
+      "description": {
+        "en": "The Blue Women's Handbag is a stylish and spacious accessory for everyday use. With a vibrant blue color and multiple compartments, it combines fashion and functionality.",
+        "tr": "Mavi Kadın El Çantası, günlük kullanım için şık ve geniş bir aksesuardır. Canlı mavi rengi ve çok sayıda bölmesiyle modayı işlevsellikle birleştirir."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 14.1 × 11.9 × 25.7 cm",
+          "1 year warranty"
+        ],
+        "tr": [
+          "Boyutlar: 14,1 × 11,9 × 25,7 cm",
+          "1 yıl garanti"
+        ]
+      },
+      "brand": "Fashionista",
+      "attributes": {
+        "type": {
+          "en": "Handbags",
+          "tr": "El çantası"
+        },
+        "warranty": {
+          "en": "1 year warranty",
+          "tr": "1 yıl garanti"
+        }
+      },
+      "price": {
+        "amount": "1999.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 76,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/womens-bags/blue-women%27s-handbag/1.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/womens-bags/blue-women%27s-handbag/2.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/womens-bags/blue-women%27s-handbag/3.webp"
+        }
+      ]
+    },
+    {
+      "sku": "WOMHESHES173",
+      "categoryKey": "fashion/womens-bags",
+      "name": {
+        "en": "Heshe Women's Leather Bag",
+        "tr": "Heshe Kadın Deri Çanta"
+      },
+      "description": {
+        "en": "The Heshe Women's Leather Bag is a luxurious and high-quality leather bag for the sophisticated woman. With a timeless design and durable craftsmanship, it's a versatile accessory.",
+        "tr": "Heshe Kadın Deri Çanta, şık kadınlar için lüks ve yüksek kaliteli bir deri çantadır. Zamansız tasarımı ve dayanıklı işçiliğiyle uzun yıllar kullanılır."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 28.7 × 20.6 × 6.6 cm",
+          "5 year warranty"
+        ],
+        "tr": [
+          "Boyutlar: 28,7 × 20,6 × 6,6 cm",
+          "5 yıl garanti"
+        ]
+      },
+      "brand": "Heshe",
+      "attributes": {
+        "type": {
+          "en": "Leather bags",
+          "tr": "Deri çanta"
+        },
+        "warranty": {
+          "en": "5 year warranty",
+          "tr": "5 yıl garanti"
+        }
+      },
+      "price": {
+        "amount": "5199.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 99,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/womens-bags/heshe-women%27s-leather-bag/1.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/womens-bags/heshe-women%27s-leather-bag/2.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/womens-bags/heshe-women%27s-leather-bag/3.webp"
+        }
+      ]
+    },
+    {
+      "sku": "WOMPRAPRA174",
+      "categoryKey": "fashion/womens-bags",
+      "name": {
+        "en": "Prada Women Bag",
+        "tr": "Prada Kadın Çantası"
+      },
+      "description": {
+        "en": "The Prada Women Bag is an iconic designer bag that exudes elegance and luxury. Crafted with precision and featuring the Prada logo, it's a statement piece for fashion enthusiasts.",
+        "tr": "Prada Kadın Çantası, zarafet ve lüks yansıtan ikonik bir tasarımcı çantasıdır. Prada logosu taşıyan bu çanta, moda tutkunları için iddialı bir parçadır."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 21.8 × 22.2 × 13.4 cm",
+          "3 year warranty"
+        ],
+        "tr": [
+          "Boyutlar: 21,8 × 22,2 × 13,4 cm",
+          "3 yıl garanti"
+        ]
+      },
+      "brand": "Prada",
+      "attributes": {
+        "type": {
+          "en": "Designer bags",
+          "tr": "Tasarımcı çanta"
+        },
+        "warranty": {
+          "en": "3 year warranty",
+          "tr": "3 yıl garanti"
+        }
+      },
+      "price": {
+        "amount": "23999.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 75,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/womens-bags/prada-women-bag/1.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/womens-bags/prada-women-bag/2.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/womens-bags/prada-women-bag/3.webp"
+        }
+      ]
+    },
+    {
+      "sku": "WOMURBWHI175",
+      "categoryKey": "fashion/womens-bags",
+      "name": {
+        "en": "White Faux Leather Backpack",
+        "tr": "Beyaz Suni Deri Sırt Çantası"
+      },
+      "description": {
+        "en": "The White Faux Leather Backpack is a trendy and practical backpack for the modern woman. With a sleek white design and ample storage space, it's perfect for both casual and on-the-go styles.",
+        "tr": "Beyaz Suni Deri Sırt Çantası, modern kadın için trend ve pratik bir sırt çantasıdır. Şık beyaz tasarımı ve geniş iç hacmiyle günlük kullanıma uygundur."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 14.3 × 23.3 × 28.9 cm",
+          "2 year warranty"
+        ],
+        "tr": [
+          "Boyutlar: 14,3 × 23,3 × 28,9 cm",
+          "2 yıl garanti"
+        ]
+      },
+      "brand": "Urban Chic",
+      "attributes": {
+        "type": {
+          "en": "Backpacks",
+          "tr": "Sırt çantası"
+        },
+        "warranty": {
+          "en": "2 year warranty",
+          "tr": "2 yıl garanti"
+        }
+      },
+      "price": {
+        "amount": "1599.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 39,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/womens-bags/white-faux-leather-backpack/1.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/womens-bags/white-faux-leather-backpack/2.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/womens-bags/white-faux-leather-backpack/3.webp"
+        }
+      ]
+    },
+    {
+      "sku": "WOMELEWOM176",
+      "categoryKey": "fashion/womens-bags",
+      "name": {
+        "en": "Women Handbag Black",
+        "tr": "Siyah Kadın El Çantası"
+      },
+      "description": {
+        "en": "The Women Handbag in Black is a classic and versatile accessory that complements various outfits. With a timeless black color and functional design, it's a must-have in every woman's wardrobe.",
+        "tr": "Siyah Kadın El Çantası, farklı kıyafetlerle uyum sağlayan klasik ve çok yönlü bir aksesuardır. Zamansız siyah rengi ve işlevsel tasarımıyla gardırobun vazgeçilmezidir."
+      },
+      "highlights": {
+        "en": [
+          "Dimensions: 29.8 × 12.3 × 15.8 cm",
+          "Lifetime warranty"
+        ],
+        "tr": [
+          "Boyutlar: 29,8 × 12,3 × 15,8 cm",
+          "Ömür boyu garanti"
+        ]
+      },
+      "brand": "Elegance Collection",
+      "attributes": {
+        "type": {
+          "en": "Handbags",
+          "tr": "El çantası"
+        },
+        "warranty": {
+          "en": "Lifetime warranty",
+          "tr": "Ömür boyu garanti"
+        }
+      },
+      "price": {
+        "amount": "2399.90",
+        "currency": "TRY"
+      },
+      "stockQuantity": 11,
+      "images": [
+        {
+          "url": "https://cdn.dummyjson.com/product-images/womens-bags/women-handbag-black/1.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/womens-bags/women-handbag-black/2.webp"
+        },
+        {
+          "url": "https://cdn.dummyjson.com/product-images/womens-bags/women-handbag-black/3.webp"
+        }
+      ]
+    }
+  ]
+}
