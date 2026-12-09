@@ -66,7 +66,7 @@ the outbox, finding a trace and troubleshooting.
 | `data/` | Seed pipeline and eval sets |
 | `deploy/` | Docker Compose (dev), Helm charts |
 | `infra/terraform` | AWS infrastructure *(Phase 2)* |
-| `docs/` | Obsidian vault: ADRs, plans, runbooks, journal |
+| `docs/` | Markdown docs: ADRs, plans, runbooks, journal |
 | `.claude/` | Agent team, hooks, skills (project-scoped Claude Code config) |
 
 ## Data attribution

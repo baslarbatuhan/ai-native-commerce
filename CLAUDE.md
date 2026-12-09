@@ -48,7 +48,7 @@ All commands go through Task (`task --list` shows everything). Tool versions are
 
 `apps/storefront` (Next.js) · `services/commerce` (Spring Boot, Modulith) · `services/ai` (FastAPI, LangGraph)
 · `contracts/` (OpenAPI) · `data/` (seed + eval) · `deploy/` (compose, helm) · `infra/terraform` ·
-`docs/` (Obsidian vault: adr, plans, runbooks, journal) · `.claude/` (agents, skills, hooks).
+`docs/` (Markdown docs: adr, plans, runbooks, journal) · `.claude/` (agents, skills, hooks).
 Each service has its own `CLAUDE.md` with stack-specific commands and conventions once it exists.
 
 ## Rules
