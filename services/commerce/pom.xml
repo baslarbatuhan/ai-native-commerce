@@ -127,6 +127,12 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <!-- InMemorySpanExporter for the tracing IT; version from the OTel BOM that Boot manages. -->
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-sdk-testing</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-testcontainers</artifactId>
             <scope>test</scope>
