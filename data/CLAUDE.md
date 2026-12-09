@@ -57,6 +57,17 @@ pyright relies on); do not switch to a setuptools editable finder or set `tool.u
   Turkish text (`"İ".lower()` is two code points); English-only keys use `casefold()`.
 - **Generated files are hook-clean**: LF only, no trailing whitespace, exactly one final newline
   (`tests/test_writers.py` checks every writer). Otherwise pre-commit rewrites them and a rerun dirties git.
+- **Store neutrality (names, bullets, brands).** Narrow, tested rules in `clean.py`; don't widen them without a
+  decision:
+  - names: a leading `Amazon Brand -/–/—` or `[Amazon Brand]` (any spacing, optional dash) is removed;
+  - bullets that are only a brand tagline (`An Amazon Brand`, `Amazon Brand`, `by Amazon`; case and trailing
+    punctuation ignored) are dropped, and the existing eligibility rules then apply unchanged;
+  - brands: `<X> by Amazon` / `<X> by Amazon.com` becomes `<X>` (X non-empty). `Amazon Basics`,
+    `AmazonBasics` and `Amazon Essentials` are real brand values and stay as they are. Brands are never
+    translated.
+- **Name exclusions are config, not code**: a leaf's `excluded_name_terms` in `config/categories.yaml` (e.g.
+  vacuum cleaners under `kitchen-dining/kitchen-tools`) match a casefolded name at a word start. Keep the
+  phrases specific (`vacuum cleaner`, not `vacuum`, which would hit vacuum-insulated mugs).
 - **`slugs.py` is a port of commerce's `Slugger`**
   (`services/commerce/src/main/java/com/ainativecommerce/commerce/catalog/internal/Slugger.java`). Change both
   together and copy new golden cases from `SluggerTest` into `tests/test_slugs.py`.

@@ -140,6 +140,8 @@ class Leaf:
     position: int
     name: LocalizedName
     product_types: tuple[str, ...]
+    # Casefolded name phrases that exclude a listing from this leaf (matched at a word start).
+    excluded_name_terms: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -189,6 +191,14 @@ class Categories:
                 return root
         raise KeyError(key)
 
+    def excluded_name_terms(self, category_key: str) -> tuple[str, ...]:
+        """The name exclusion terms of a leaf (empty for roots and leaves without any)."""
+        for root in self.roots:
+            for leaf in root.leaves:
+                if leaf.key == category_key:
+                    return leaf.excluded_name_terms
+        return ()
+
 
 def _name(raw: Any, where: str) -> LocalizedName:
     entry = _mapping(raw, where)
@@ -213,6 +223,14 @@ def _types(raw: Any, where: str) -> tuple[str, ...]:
     if len(set(values)) != len(values):
         raise ConfigError(f"{where}: duplicate product types")
     return values
+
+
+def _name_terms(raw: Any, where: str) -> tuple[str, ...]:
+    """Name exclusion phrases: non-empty, casefolded, whitespace-collapsed, unique."""
+    terms = tuple(" ".join(_str(v, where).casefold().split()) for v in _list(raw, where))
+    if len(set(terms)) != len(terms):
+        raise ConfigError(f"{where}: duplicate terms")
+    return terms
 
 
 def _key_segment(raw: Any, where: str) -> str:
@@ -304,7 +322,13 @@ def parse_categories(raw_doc: Any, where: str = "categories") -> Categories:
                 leaf_of[t] = leaf_key
             leaves.append(
                 Leaf(
-                    leaf_key, leaf_position, _name(leaf_entry.get("name"), f"{lw}.name"), leaf_types
+                    leaf_key,
+                    leaf_position,
+                    _name(leaf_entry.get("name"), f"{lw}.name"),
+                    leaf_types,
+                    _name_terms(
+                        leaf_entry.get("excluded_name_terms", []), f"{lw}.excluded_name_terms"
+                    ),
                 )
             )
         if len(leaves) > 4:

@@ -23,7 +23,15 @@ _ZERO_WIDTH = frozenset("​‌‍⁠﻿­᠎")
 _URL = re.compile(r"(?:https?://|www\.)\S", re.IGNORECASE)
 # "•" and "·" are always markers; "-" and "*" only when followed by whitespace (keeps "-5 °C").
 _BULLET_MARKERS = re.compile(r"^(?:[•·]\s*|[-*]\s+)+")
-_AMAZON_BRAND_PREFIX = re.compile(r"^(?:Amazon Brand\s*[-–—]\s*)+")
+# "Amazon Brand -/–/—" and "[Amazon Brand]" (any spacing, optional dash), also when repeated.
+_AMAZON_BRAND_PREFIX = re.compile(
+    r"^(?:(?:Amazon\s+Brand\s*[-–—]|\[\s*Amazon\s+Brand\s*\]\s*[-–—]?)\s*)+"
+)
+# Bullets that are only a brand tagline (compared casefolded, trailing punctuation ignored).
+_TAGLINES = frozenset({"an amazon brand", "amazon brand", "by amazon"})
+_TAGLINE_TRAILING = " .!?,;:-–—"
+# "<X> by Amazon" / "<X> by Amazon.com" brand values -> "<X>" (X non-empty).
+_BY_AMAZON_BRAND = re.compile(r"^(?P<brand>.*\S)\s+by\s+Amazon(?:\.com)?$", re.IGNORECASE)
 _SENTENCE_END = re.compile(r"[.!?][\"')\]]*(?=\s|$)")
 _TRAILING_JOINERS = " ,;:-–—/&"
 _NON_WORD = re.compile(r"\W+")
@@ -77,7 +85,7 @@ def cut_at_sentence(text: str, limit: int) -> str:
 
 
 def full_name(value: str | None) -> str | None:
-    """A cleaned name without the ``Amazon Brand -/–/—`` prefix, before the length cut.
+    """A cleaned name without the ``Amazon Brand -/–/—`` or ``[Amazon Brand]`` prefix, uncut.
 
     Used for the eligibility length check.
 
@@ -101,13 +109,35 @@ def dedupe_key(text: str) -> str:
     return _NON_WORD.sub(" ", text.casefold()).strip()
 
 
+def is_brand_tagline(text: str) -> bool:
+    """``An Amazon Brand``, ``Amazon Brand`` or ``by Amazon`` alone (case and trailing punctuation
+    ignored)."""
+    return text.casefold().rstrip(_TAGLINE_TRAILING) in _TAGLINES
+
+
+def clean_brand(value: str | None) -> str | None:
+    """Cleaned brand; ``<X> by Amazon(.com)`` becomes ``<X>``.
+
+    ``Amazon Basics``, ``AmazonBasics`` and ``Amazon Essentials`` are brand values and stay as they
+    are.
+    """
+    text = clean_text(value)
+    if text is None:
+        return None
+    match = _BY_AMAZON_BRAND.match(text)
+    return match.group("brand") if match else text
+
+
 def clean_bullets(values: list[str]) -> list[str]:
-    """At most 5 bullets, cleaned, deduped (casefolded), each cut to 300 characters."""
+    """At most 5 bullets, cleaned, deduped (casefolded), brand taglines dropped, each cut to 300
+    characters."""
     out: list[str] = []
     seen: set[str] = set()
     for value in values:
         text = clean_text(value)
         if text is None:
+            continue
+        if is_brand_tagline(text):
             continue
         text = cut_at_sentence(text, BULLET_MAX)
         key = dedupe_key(text)

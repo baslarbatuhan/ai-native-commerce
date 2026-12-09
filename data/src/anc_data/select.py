@@ -41,6 +41,7 @@ NO_IMAGE = "no_image"
 TOO_LITTLE_TEXT = "too_little_text"
 EXCLUDED_TYPE = "excluded_type"
 UNMAPPED_TYPE = "unmapped_type"
+EXCLUDED_NAME = "excluded_name"
 
 
 class SelectionError(RuntimeError):
@@ -133,7 +134,7 @@ def check_listing(
         domain=abo.domain(record),
         product_type=product_type,
         name=name,
-        brand=clean.clean_text(abo.english_value(record, "brand")),
+        brand=clean.clean_brand(abo.english_value(record, "brand")),
         highlights=tuple(highlights),
         description=description,
         attributes=attributes.extract(record),
@@ -162,6 +163,16 @@ _SIZE_TOKENS = re.compile(
 
 def _phrase(text: str) -> str:
     return " ".join(_PUNCTUATION.sub(" ", text.casefold()).split())
+
+
+def name_excluded(name: str, terms: Iterable[str]) -> bool:
+    """True when a term occurs in the name at a word start.
+
+    ``vacuum cleaner`` also hits ``Vacuum Cleaners`` but never ``Vacuum Insulated``. Both sides are
+    compared casefolded, with punctuation read as spaces.
+    """
+    phrase = _phrase(name)
+    return any(re.search(rf"(?<!\S){re.escape(_phrase(term))}", phrase) for term in terms)
 
 
 def variant_key(name: str, color_words: Iterable[str], glossary: Glossary) -> str:
@@ -243,6 +254,9 @@ def select(
             rejections[listing] += 1
             continue
         if placement is None:  # unreachable: check_listing rejects records without a product type
+            continue
+        if name_excluded(listing.name, categories.excluded_name_terms(placement.category_key)):
+            rejections[EXCLUDED_NAME] += 1
             continue
         key = _winner_key(version, record)
         current = best.get(listing.item_id)

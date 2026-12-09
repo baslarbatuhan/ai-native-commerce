@@ -16,10 +16,10 @@ Rejections (records; a record is counted once, for the first rule it fails):
 | Reason | Records |
 |---|---:|
 | excluded_type | 64853 |
-| name_length | 38 |
+| name_length | 36 |
 | no_english_name | 24872 |
 | no_image | 142 |
-| too_little_text | 11956 |
+| too_little_text | 12424 |
 
 ## Selection per root (configured categories)
 
@@ -27,10 +27,10 @@ Eligible items after record dedupe, SKU collisions and the variant cap (2 per ke
 
 | Key | Name | Product types | Eligible | Quota |
 |---|---|---|---:|---|
-| `shoes` | Shoes | SHOES, TECHNICAL_SPORT_SHOE, BOOT, SANDAL | 3816 | ok |
-| `shoes/shoes-sneakers` | Shoes & Sneakers | SHOES, TECHNICAL_SPORT_SHOE | 3139 |  |
-| `shoes/boots` | Boots | BOOT | 371 |  |
-| `shoes/sandals` | Sandals | SANDAL | 306 |  |
+| `shoes` | Shoes | SHOES, TECHNICAL_SPORT_SHOE, BOOT, SANDAL | 3517 | ok |
+| `shoes/shoes-sneakers` | Shoes & Sneakers | SHOES, TECHNICAL_SPORT_SHOE | 2963 |  |
+| `shoes/boots` | Boots | BOOT | 273 |  |
+| `shoes/sandals` | Sandals | SANDAL | 281 |  |
 | `furniture` | Furniture | CHAIR, SOFA, OTTOMAN, STOOL_SEATING, BENCH, BEAN_BAG_CHAIR, TABLE, DESK, SHELF, CABINET, DRESSER, BED, BED_FRAME, HEADBOARD | 3853 | ok |
 | `furniture/seating` | Seating | CHAIR, SOFA, OTTOMAN, STOOL_SEATING, BENCH, BEAN_BAG_CHAIR | 2323 |  |
 | `furniture/tables-desks` | Tables & Desks | TABLE, DESK | 777 |  |
@@ -44,11 +44,11 @@ Eligible items after record dedupe, SKU collisions and the variant cap (2 per ke
 | `bed-bath` | Bed & Bath | PILLOW, FLAT_SHEET, HOME_BED_AND_BATH | 875 | ok |
 | `bed-bath/bedding` | Bedding & Pillows | PILLOW, FLAT_SHEET | 283 |  |
 | `bed-bath/home-textiles` | Bath & Home Textiles | HOME_BED_AND_BATH | 592 |  |
-| `kitchen-dining` | Kitchen & Dining | SAUTE_FRY_PAN, DUTCH_OVENS, DISHWARE_BOWL, DISHWARE_PLATE, DISHWARE_PLACE_SETTING, FLATWARE, PLACEMAT, DRINKING_CUP, BOTTLE, KITCHEN, JAR | 922 | ok |
+| `kitchen-dining` | Kitchen & Dining | SAUTE_FRY_PAN, DUTCH_OVENS, DISHWARE_BOWL, DISHWARE_PLATE, DISHWARE_PLACE_SETTING, FLATWARE, PLACEMAT, DRINKING_CUP, BOTTLE, KITCHEN, JAR | 913 | ok |
 | `kitchen-dining/cookware` | Cookware | SAUTE_FRY_PAN, DUTCH_OVENS | 134 |  |
 | `kitchen-dining/tableware` | Tableware | DISHWARE_BOWL, DISHWARE_PLATE, DISHWARE_PLACE_SETTING, FLATWARE, PLACEMAT | 133 |  |
 | `kitchen-dining/drinkware` | Drinkware | DRINKING_CUP, BOTTLE | 145 |  |
-| `kitchen-dining/kitchen-tools` | Kitchen Tools & Storage | KITCHEN, JAR | 510 |  |
+| `kitchen-dining/kitchen-tools` | Kitchen Tools & Storage | KITCHEN, JAR | 501 |  |
 | `jewelry` | Jewelry | FINERING, RING, FASHIONRING, FINEEARRING, EARRING, FINENECKLACEBRACELETANKLET, FASHIONNECKLACEBRACELETANKLET, NECKLACE, BRACELET | 2000 | ok |
 | `jewelry/rings` | Rings | FINERING, RING, FASHIONRING | 430 |  |
 | `jewelry/earrings` | Earrings | FINEEARRING, EARRING | 616 |  |
@@ -68,11 +68,11 @@ Eligible = unique items with at least one record passing every rule except the c
 
 | Product type | Records | With English name | Eligible items | After variants | Mapped |
 |---|---:|---:|---:|---:|---|
-| SHOES | 12965 | 9970 | 7794 | 3147 | shoes/shoes-sneakers |
+| SHOES | 12965 | 9970 | 7532 | 2968 | shoes/shoes-sneakers |
 | GROCERY | 6546 | 6214 | 5378 | 5108 |  |
-| HOME | 5264 | 2642 | 1992 | 1324 |  |
+| HOME | 5264 | 2642 | 1993 | 1325 |  |
 | CHAIR | 2100 | 1714 | 1420 | 1183 | furniture/seating |
-| HEALTH_PERSONAL_CARE | 1449 | 1207 | 1105 | 967 |  |
+| HEALTH_PERSONAL_CARE | 1449 | 1207 | 1104 | 966 |  |
 | HOME_FURNITURE_AND_DECOR | 2255 | 1435 | 1101 | 903 |  |
 | SOFA | 1199 | 998 | 845 | 578 | furniture/seating |
 | HOME_BED_AND_BATH | 3082 | 1664 | 817 | 598 | bed-bath/home-textiles |
@@ -83,9 +83,8 @@ Eligible = unique items with at least one record passing every rule except the c
 | HANDBAG | 792 | 700 | 650 | 124 |  |
 | FINERING | 1540 | 962 | 615 | 383 | jewelry/rings |
 | WALL_ART | 599 | 599 | 598 | 490 | home-decor/wall-decor |
-| BOOT | 2009 | 1161 | 503 | 382 | shoes/boots |
-| SANDAL | 1845 | 1015 | 498 | 311 | shoes/sandals |
 | OFFICE_PRODUCTS | 1152 | 679 | 484 | 411 |  |
+| SANDAL | 1845 | 1015 | 464 | 284 | shoes/sandals |
 | LIGHT_FIXTURE | 544 | 487 | 459 | 432 | home-decor/lighting |
 | PET_SUPPLIES | 1064 | 581 | 433 | 355 |  |
 | LAMP | 544 | 457 | 433 | 414 | home-decor/lighting |
@@ -93,12 +92,13 @@ Eligible = unique items with at least one record passing every rule except the c
 | SPORTING_GOODS | 972 | 526 | 419 | 350 | sports-outdoors/sports-gear |
 | HARDWARE_HANDLE | 860 | 445 | 392 | 326 |  |
 | BEAUTY | 452 | 402 | 374 | 365 | beauty-personal-care/personal-care |
+| BOOT | 2009 | 1161 | 364 | 280 | shoes/boots |
 | LIGHT_BULB | 756 | 424 | 364 | 227 |  |
 | OUTDOOR_LIVING | 635 | 474 | 357 | 344 |  |
 | STOOL_SEATING | 393 | 366 | 340 | 259 | furniture/seating |
 | OTTOMAN | 403 | 363 | 320 | 243 | furniture/seating |
-| ACCESSORY | 1362 | 863 | 281 | 249 |  |
 | PILLOW | 275 | 275 | 275 | 194 | bed-bath/bedding |
+| ACCESSORY | 1362 | 863 | 271 | 242 |  |
 | HEADBOARD | 297 | 273 | 263 | 189 | furniture/beds |
 | HERB | 301 | 273 | 252 | 207 |  |
 | PLANTER | 273 | 247 | 239 | 154 | home-decor/accents |

@@ -98,6 +98,10 @@ roots:
       - key: kitchen-tools
         name: {en: Kitchen Tools & Storage, tr: Mutfak Aletleri ve Saklama}
         product_types: [KITCHEN, JAR]
+        # ABO's KITCHEN type also holds vacuum cleaners and their dust bags. Phrases match a casefolded
+        # name at a word start ("vacuum cleaner" also hits "Vacuum Cleaners"). A bare "vacuum" would
+        # also drop vacuum-insulated mugs and vacuum sealers, which belong here.
+        excluded_name_terms: [vacuum cleaner, vacuum dust bag, robot vacuum, wet and dry vacuum]
 
   - key: jewelry
     name: {en: Jewelry, tr: Takı}

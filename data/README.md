@@ -49,6 +49,15 @@ Run them through Task (`task data:profile`, `task data:validate`, …) or by han
   `^[A-Z0-9]{3,40}$`.
 - One record per item (amazon.com first, then the smallest record rank), at most 2 items per variant key, 250 per
   root split evenly over its leaves (shortfalls refilled by item rank). A root below 200 fails the build.
+- A leaf may list `excluded_name_terms` in `config/categories.yaml`; `kitchen-dining/kitchen-tools` uses them to
+  keep ABO's vacuum cleaners and dust bags (product type `KITCHEN`) out, while vacuum-insulated mugs stay.
+
+## Store-neutral text
+
+- Names lose a leading `Amazon Brand -/–/—` or `[Amazon Brand]` prefix.
+- Bullets that only say `An Amazon Brand`, `Amazon Brand` or `by Amazon` are dropped.
+- Brands of the form `<X> by Amazon(.com)` become `<X>`. `Amazon Basics`, `AmazonBasics` and
+  `Amazon Essentials` are brand names and stay unchanged. Brands are never translated (ADR-0005).
 - Categories and the product types behind them: `config/categories.yaml`; the counts that justify them:
   `eval/abo-profile.md`.
 

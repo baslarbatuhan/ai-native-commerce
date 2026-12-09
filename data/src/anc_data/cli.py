@@ -124,6 +124,7 @@ def cmd_build(args: argparse.Namespace) -> None:
     for warning in selection.warnings:
         _log(f"warning: {warning}")
     _log(f"selected {len(selection.items)} products: {selection.per_root}")
+    _log(f"rejected records: {selection.rejections}; variant drops: {selection.variant_drops}")
 
     translations = assemble.translate_all(selection.items, translator, cfg.glossary)
     document = assemble.build_document(selection, cfg.categories, cfg.glossary, translations)
