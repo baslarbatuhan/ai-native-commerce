@@ -19,7 +19,7 @@ Rejections (records; a record is counted once, for the first rule it fails):
 | name_length | 37 |
 | no_english_name | 24872 |
 | no_image | 142 |
-| refurbished | 1684 |
+| refurbished | 1692 |
 | too_little_text | 12581 |
 
 ## Selection per root (configured categories)
@@ -59,8 +59,8 @@ Eligible items after record dedupe, SKU collisions and the variant cap (2 per ke
 | `beauty-personal-care/bath-body` | Bath & Body | SKIN_CLEANING_AGENT | 193 |  |
 | `beauty-personal-care/hair-care` | Hair Care | SHAMPOO, CONDITIONER | 58 |  |
 | `beauty-personal-care/personal-care` | Personal Care Essentials | BEAUTY, MOUTHWASH | 391 |  |
-| `sports-outdoors` | Sports & Outdoors | EXERCISE_MAT, MUSCLE_ROLLER, RECREATION_BALL, SPORTING_GOODS, OUTDOOR_RECREATION_PRODUCT | 368 | ok |
-| `sports-outdoors/fitness` | Fitness Equipment | EXERCISE_MAT, MUSCLE_ROLLER, RECREATION_BALL | 85 |  |
+| `sports-outdoors` | Sports & Outdoors | EXERCISE_MAT, MUSCLE_ROLLER, RECREATION_BALL, SPORTING_GOODS, OUTDOOR_RECREATION_PRODUCT | 367 | ok |
+| `sports-outdoors/fitness` | Fitness Equipment | EXERCISE_MAT, MUSCLE_ROLLER, RECREATION_BALL | 84 |  |
 | `sports-outdoors/sports-gear` | Sports & Outdoor Gear | SPORTING_GOODS, OUTDOOR_RECREATION_PRODUCT | 283 |  |
 
 ## Product types (top 60 by eligible items)
@@ -88,8 +88,8 @@ Eligible = unique items with at least one record passing every rule except the c
 | LIGHT_FIXTURE | 544 | 487 | 435 | 408 | home-decor/lighting |
 | LAMP | 544 | 457 | 433 | 414 | home-decor/lighting |
 | PET_SUPPLIES | 1064 | 581 | 401 | 326 |  |
-| HARDWARE_HANDLE | 860 | 445 | 389 | 323 |  |
-| OFFICE_PRODUCTS | 1152 | 679 | 378 | 318 |  |
+| HARDWARE_HANDLE | 860 | 445 | 386 | 321 |  |
+| OFFICE_PRODUCTS | 1152 | 679 | 377 | 317 |  |
 | BEAUTY | 452 | 402 | 374 | 365 | beauty-personal-care/personal-care |
 | SPORTING_GOODS | 972 | 526 | 359 | 304 | sports-outdoors/sports-gear |
 | BOOT | 2009 | 1161 | 355 | 266 | shoes/boots |
@@ -120,7 +120,7 @@ Eligible = unique items with at least one record passing every rule except the c
 | EARRING | 645 | 235 | 137 | 122 | jewelry/earrings |
 | BREAD | 154 | 154 | 135 | 134 |  |
 | FLAT_SHEET | 476 | 169 | 134 | 88 | bed-bath/bedding |
-| BACKPACK | 258 | 169 | 134 | 105 |  |
+| BACKPACK | 258 | 169 | 133 | 104 |  |
 | DESK | 180 | 139 | 132 | 126 | furniture/tables-desks |
 | CABINET | 229 | 151 | 131 | 129 | furniture/storage |
 | TOOLS | 379 | 203 | 127 | 125 |  |

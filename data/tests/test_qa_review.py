@@ -513,3 +513,71 @@ def test_every_committed_jewelry_term_has_an_example() -> None:
 )
 def test_readable_collection_names_are_kept(name: str) -> None:
     assert not select.name_excluded(name, COMMITTED.excluded_name_terms("jewelry/earrings"))
+
+
+# --- final re-review ------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "AmazonBasics High-Density Round Foam Roller (Certified Refurbished)",
+        "AmazonBasics Kettle (Certified Renewed)",
+        "Solimo Mug (certified  refurbished)",
+    ],
+)
+def test_certified_refurbished_listings_are_rejected(name: str) -> None:
+    assert check(make_record("B0CERT0001", name=name)) == select.REFURBISHED
+
+
+def test_certified_without_parentheses_is_not_refurbished() -> None:
+    record = make_record("B0CERT0002", name="Certified Organic Cotton Pillow Cover")
+    assert isinstance(check(record), select.Listing)
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("An Amazon Brand - Movian Ribe - 2 Seater Sofa", "Movian Ribe - 2 Seater Sofa"),
+        ("An Amazon Brand: Movian Ribe 2 Seater Sofa", "Movian Ribe 2 Seater Sofa"),
+        ("Amazon Brand's Solimo Flask", "Solimo Flask"),
+        ("Amazon Brand’s Solimo Flask", "Solimo Flask"),
+        ("Pan Amazon Brand Lid", "Pan Lid"),  # "an" inside "Pan" is not the article
+    ],
+)
+def test_article_and_possessive_belong_to_the_phrase(raw: str, expected: str) -> None:
+    assert clean.clean_name(raw) == expected
+
+
+def test_phrase_is_removed_from_descriptions() -> None:
+    html = "<p>An Amazon Brand - A stylish two-seater sofa with solid wood legs.</p>"
+    assert clean.clean_description(html, []) == "A stylish two-seater sofa with solid wood legs."
+
+
+def test_phrase_is_removed_from_bullets_and_empty_bullets_are_dropped() -> None:
+    bullets = [
+        "Soft cotton cover",
+        "An Amazon brand product made in Europe",
+        "Amazon Brand",
+        "[Amazon Brand]",
+        "Amazon Brand - Machine washable",
+    ]
+    assert clean.clean_bullets(bullets) == [
+        "Soft cotton cover",
+        "product made in Europe",
+        "Machine washable",
+    ]
+
+
+def test_bullets_left_with_only_a_tagline_are_dropped() -> None:
+    assert clean.clean_bullets(["Amazon Brand - by Amazon", "Soft cotton"]) == ["Soft cotton"]
+
+
+@pytest.mark.parametrize("bullet", ["Import", "import.", "IMPORT"])
+def test_import_is_provenance_only(bullet: str) -> None:
+    assert clean.is_provenance_only(bullet)
+    assert clean.clean_bullets([bullet, "Soft cotton"]) == ["Soft cotton"]
+
+
+def test_import_with_content_is_kept() -> None:
+    assert not clean.is_provenance_only("Import duty included")

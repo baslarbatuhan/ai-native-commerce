@@ -50,28 +50,45 @@ Run them through Task (`task data:profile`, `task data:validate`, …) or by han
 - One record per item, chosen among the item's **eligible** records only (amazon.com first, then the smallest
   record rank), at most 2 items per variant key, 250 per root split evenly over its leaves (shortfalls
   refilled by item rank). A root below 200 fails the build.
-- Listings whose name contains `(Renewed)` or `(Refurbished)` are never selected (a new-goods store).
+- Listings whose name contains `(Renewed)`, `(Refurbished)` or a `(Certified …)` form of them are never
+  selected (a new-goods store).
 - Roots and leaves may list `excluded_name_terms` in `config/categories.yaml` (see below).
 
 ## Modifications to the ABO text
 
 Every rule below is narrow and tested; T4's `seed/NOTICE.md` lists them as modifications.
 
+- **Subset:** 8 root categories × 250 products (26 leaves, quota split evenly, shortfalls refilled by hash
+  rank) from mapped ABO product types; one record per item (eligible records only, amazon.com first);
+  at most 2 items per variant key (name without colours, digits and size tokens). Categories and their
+  product types: `config/categories.yaml`; the counts behind them: `eval/abo-profile.md`.
+- **Excluded entirely:** `CELLULAR_PHONE_CASE`; unmapped product types; refurbished listings, i.e. names
+  containing `(Renewed)`, `(Refurbished)`, `(Certified Renewed)` or `(Certified Refurbished)`; listings
+  hit by a name exclusion (table below).
 - **All text:** HTML entities decoded (`&amp;`, `&eacute;`, `&quot;`); control and format characters
   (zero-width, soft hyphen, bidi controls, BOM) removed; NFC; whitespace collapsed; leading bullet markers
   stripped; values containing URLs dropped; case never changed.
-- **Names:** every standalone `Amazon Brand` phrase (also `[Amazon Brand]`, `(Amazon Brand)`) is removed with
-  its adjacent separator (`-`, `–`, `—`, `:`, `|`), e.g. `Amazon Brand: Red Wagon …` → `Red Wagon …`,
-  `Solimo Amazon Brand Flask` → `Solimo Flask`; cut at 200 characters at a word boundary.
-- **Brands:** the same `Amazon Brand` rule (`Amazon Brand - Solimo` → `Solimo`), then `<X> by Amazon(.com)` →
-  `<X>`. `Amazon Basics`, `AmazonBasics` and `Amazon Essentials` are brand names and stay unchanged. Brands
-  are never translated (ADR-0005).
-- **Bullets:** brand taglines (`An Amazon Brand`, `Amazon Brand`, `by Amazon`) and provenance-only bullets
-  (`Imported`, `Domestic`, `Made in <place>`) are dropped (case and trailing punctuation ignored); at most 5,
-  deduped, each ≤ 300 characters cut at a sentence end (never inside `2.5` or after `approx.`).
-- **Descriptions:** HTML to text; dropped when a placeholder (`nan`, `none`, `null`), a brand tagline, shorter
-  than 20 characters, or repeating the bullets; ≤ 1,000 characters at a sentence end. A dropped description
-  never counts toward eligibility.
+- **`Amazon Brand` phrase** (names, brands, bullets and descriptions): every standalone `Amazon Brand`
+  phrase, also `An Amazon Brand`, `Amazon Brand's`, `[Amazon Brand]` and `(Amazon Brand)`, is removed with
+  its adjacent separator (`-`, `–`, `—`, `:`, `|`), e.g. `An Amazon Brand - Movian Ribe …` → `Movian Ribe …`,
+  `Solimo Amazon Brand Flask` → `Solimo Flask`. A bullet or description left empty is dropped.
+- **Names:** the phrase rule above; cut at 200 characters at a word boundary.
+- **Brands:** the phrase rule (`Amazon Brand - Solimo` → `Solimo`), then `<X> by Amazon(.com)` → `<X>`.
+  `Amazon Basics`, `AmazonBasics`, `Amazon Essentials` and `Amazon Collection` are brand names and stay
+  unchanged. Brands are never translated (ADR-0005).
+- **Bullets:** the phrase rule; brand taglines (`An Amazon Brand`, `Amazon Brand`, `by Amazon`) and
+  provenance-only bullets (`Imported`, `Import`, `Domestic`, `Made in <place>`) are dropped (case and
+  trailing punctuation ignored); at most 5, deduped, each ≤ 300 characters cut at a sentence end (never
+  inside `2.5` or after `approx.`).
+- **Descriptions:** HTML to text; the phrase rule; dropped when a placeholder (`nan`, `none`, `null`), a
+  brand tagline, shorter than 20 characters, or repeating the bullets; ≤ 1,000 characters at a sentence
+  end. A dropped description never counts toward eligibility.
+- **Attributes:** only `color`, `material`, `fabric_type`, `finish_type`, `shape` (from `item_shape`),
+  `style` and `pattern`; the standardized colour value is preferred over the free-text one; values over 80
+  characters are dropped and several values are joined with `, ` (up to 80 characters); colour values
+  are translated from the hand-written `config/glossary.tr.yaml`, other values by MT (T4).
+- **Images:** the main image and up to 3 others on ABO's small-image (256 px) base; width and height
+  derived from the original size.
 - **Name exclusions** (`excluded_name_terms`, whole-word match, checked against the real names):
 
   | Category | Terms | Why |
@@ -80,14 +97,13 @@ Every rule below is narrow and tested; T4's `seed/NOTICE.md` lists them as modif
   | `kitchen-dining/cookware` | grill cover, barbecue cover, bbq cover | grill covers filed under `SAUTE_FRY_PAN` |
   | `kitchen-dining/drinkware` | feeder, waterer | pet feeders filed under `BOTTLE` |
   | `bed-bath/home-textiles` | finial, curtain rod, shower rod | curtain hardware (curtains stay) |
-  | `jewelry` (all leaves) | [find] amazon collection, amazon collection (find), amazon collection amazon collection, plus 27 romanised-Japanese words (nekkuresu, piasu, ringusiruba, howaitogo, pinkugo, …; full list in `categories.yaml`) | names with garbled romanised Japanese (284 eligible items, incl. the "[An AJC Collection]" family); readable "Amazon Collection …"/"AJC Collection …" names stay (store brands, like Amazon Basics) |
+  | `jewelry` (all leaves) | [find] amazon collection | the whole `[Find] Amazon Collection …` prefix (169 items), mostly garbled romanised Japanese; it also drops 57 readable `[Find] Amazon Collection …` names (accepted) |
+  | `jewelry` (all leaves) | amazon collection (find), amazon collection amazon collection, plus 27 romanised-Japanese words (nekkuresu, piasu, ringusiruba, howaitogo, pinkugo, …; full list in `categories.yaml`) | the remaining garbled names (115 items, incl. the `[An AJC Collection]` family); readable `Amazon Collection …`/`AJC Collection …` names stay (store brands) |
   | `beauty-personal-care/skin-care` | whitening, lightening, fairness | skin whitening products |
   | `sports-outdoors/sports-gear` | amazon gear, t-shirt, tee shirt, polo, hat | Amazon Gear apparel |
 
-- **Excluded entirely:** `CELLULAR_PHONE_CASE`; `(Renewed)`/`(Refurbished)` listings; unmapped product types.
-- **Generated:** prices and stock (synthetic, deterministic per SKU); Turkish text (local MT, T4).
-- Categories and the product types behind them: `config/categories.yaml`; the counts that justify them:
-  `eval/abo-profile.md`.
+- **Generated:** prices and stock (synthetic, deterministic per SKU, TRY); Turkish text (local MT, T4) and
+  hand-written Turkish category names.
 
 ## Attribution
 

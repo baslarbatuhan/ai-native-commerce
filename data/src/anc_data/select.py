@@ -29,8 +29,8 @@ SKU = re.compile(r"^[A-Z0-9]{3,40}$")
 NAME_MIN = 10
 NAME_MAX = 250
 MIN_BULLETS = 2
-# A new-goods store: "(Renewed)" / "(Refurbished)" listings are never selected.
-_REFURBISHED = re.compile(r"\((?:renewed|refurbished)\)", re.IGNORECASE)
+# A new-goods store: "(Renewed)", "(Refurbished)" and "(Certified ...)" forms are never selected.
+_REFURBISHED = re.compile(r"\((?:certified\s+)?(?:renewed|refurbished)\)", re.IGNORECASE)
 VARIANTS_PER_KEY = 2
 
 # Rejection reasons (also used by ``profile``).

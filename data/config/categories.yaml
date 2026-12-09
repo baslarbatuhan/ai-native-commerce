@@ -115,10 +115,12 @@ roots:
   - key: jewelry
     name: {en: Jewelry, tr: Takı}
     price: {min: "399.90", max: "14999.90"}
-    # Garbled romanised-Japanese names only (all jewelry leaves inherit root terms). "Amazon Collection" and
-    # "AJC Collection" are store brands like Amazon Basics: readable names with them stay.
-    # - Name forms: "[Find] Amazon Collection ...", "Amazon Collection (Find) ...",
-    #   "Amazon Collection Amazon Collection ..." (each hit checked: garbled names only).
+    # Garbled romanised-Japanese names (all jewelry leaves inherit root terms). "Amazon Collection" and
+    # "AJC Collection" are store brands like Amazon Basics: readable names with them stay, with one
+    # accepted exception:
+    # - "[Find] Amazon Collection ..." is excluded as a whole (169 eligible items). That also drops 57
+    #   readable "[Find] Amazon Collection ..." names; accepted by the coordinator (final T3 re-review).
+    # - "Amazon Collection (Find) ...", "Amazon Collection Amazon Collection ...": garbled names only.
     # - Romanised words (whole words, also after a hyphen), e.g. nekkuresu = necklace, piasu = pierced
     #   earrings, ringusiruba = ring/sterling silver, howaitogo-/pinkugo- = white/pink gold. Listed once
     #   from a scan of the pinned ABO listings ("[An AJC Collection] ..." and a few others); each word

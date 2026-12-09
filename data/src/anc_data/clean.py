@@ -26,7 +26,11 @@ _URL = re.compile(r"(?:https?://|www\.)\S", re.IGNORECASE)
 # "•" and "·" are always markers; "-" and "*" only when followed by whitespace (keeps "-5 °C").
 _BULLET_MARKERS = re.compile(r"^(?:[•·]\s*|[-*]\s+)+")
 # A standalone "Amazon Brand" phrase (plain, [bracketed] or (parenthesized)) and its separator.
-_AMAZON_BRAND = r"(?:\[\s*Amazon\s+Brand\s*\]|\(\s*Amazon\s+Brand\s*\)|\bAmazon\s+Brand\b)"
+# A leading article ("An Amazon Brand") and a possessive ("Amazon Brand's") belong to the phrase.
+_AMAZON_BRAND = (
+    r"(?:\[\s*Amazon\s+Brand\s*\]|\(\s*Amazon\s+Brand\s*\)"
+    r"|\b(?:An\s+)?Amazon\s+Brand(?:['’]s)?\b)"
+)
 _SEPARATOR = r"[-–—:|]"
 _AMAZON_BRAND_WITH_FOLLOWING_SEP = re.compile(rf"{_AMAZON_BRAND}\s*{_SEPARATOR}\s*", re.IGNORECASE)
 _AMAZON_BRAND_WITH_PRECEDING_SEP = re.compile(
@@ -36,7 +40,7 @@ _AMAZON_BRAND_WITH_PRECEDING_SEP = re.compile(
 _TAGLINES = frozenset({"an amazon brand", "amazon brand", "by amazon"})
 _TAGLINE_TRAILING = " .!?,;:-–—"
 # Provenance-only bullets.
-_PROVENANCE = frozenset({"imported", "domestic"})
+_PROVENANCE = frozenset({"imported", "import", "domestic"})
 _MADE_IN = re.compile(r"made in (?:the )?(?P<place>[\w.'’ -]+)")
 _PLACE_STOPWORDS = frozenset({"with", "from", "using", "by", "for", "and"})
 # Description placeholders (compared casefolded after cleaning).
@@ -189,12 +193,14 @@ def clean_brand(value: str | None) -> str | None:
 
 
 def clean_bullets(values: list[str]) -> list[str]:
-    """At most 5 bullets, cleaned, deduped (casefolded), brand taglines and provenance-only bullets
-    dropped, each cut to 300 characters."""
+    """At most 5 bullets: cleaned, ``Amazon Brand`` phrases removed, then brand taglines,
+    provenance-only and empty bullets dropped, deduped (casefolded), each cut to 300 characters."""
     out: list[str] = []
     seen: set[str] = set()
     for value in values:
         text = clean_text(value)
+        if text is not None:
+            text = clean_text(strip_amazon_brand(text))
         if text is None:
             continue
         if is_brand_tagline(text) or is_provenance_only(text):
@@ -258,9 +264,9 @@ def html_to_lines(html: str) -> list[str]:
 def clean_description(html: str | None, bullets: list[str]) -> str | None:
     """Description (≤ 1,000 characters, sentence boundary).
 
-    None when absent, a placeholder (``nan``/``none``/``null``), a brand tagline, shorter than 20
-    characters after cleaning (``Shoes.``), or repeating the bullets. None never counts toward
-    eligibility.
+    ``Amazon Brand`` phrases are removed (``An Amazon Brand - …``). None when absent, a placeholder
+    (``nan``/``none``/``null``), a brand tagline, shorter than 20 characters after cleaning
+    (``Shoes.``), or repeating the bullets. None never counts toward eligibility.
     """
     if html is None:
         return None
@@ -268,6 +274,8 @@ def clean_description(html: str | None, bullets: list[str]) -> str | None:
     if not lines:
         return None
     text = clean_text(" ".join(lines))
+    if text is not None:
+        text = clean_text(strip_amazon_brand(text))
     if text is None:
         return None
     if text.casefold() in _PLACEHOLDERS or is_brand_tagline(text) or len(text) < DESCRIPTION_MIN:

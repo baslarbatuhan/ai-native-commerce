@@ -53,7 +53,8 @@ def test_brand_tagline_bullets_are_dropped(tagline: str) -> None:
 @pytest.mark.parametrize(
     "bullet",
     [
-        "An Amazon Brand product made in Europe",
+        # "An Amazon Brand product made in Europe" moved to test_qa_review.py: since the final
+        # re-review the phrase is removed from bullets too ("product made in Europe").
         "Sold by Amazon.com",
         "Designed by Amazon designers",
     ],
