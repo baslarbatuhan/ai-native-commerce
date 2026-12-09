@@ -85,6 +85,8 @@ def parse_index(text: str) -> tuple[list[Row], list[str]]:
             continue
         cells = split_row(line)
         if cells is None:
+            if line.lstrip().startswith("|"):
+                errors.append(f"docs/README.md:{number}: malformed index row: {line.strip()}")
             continue
         if cells[0] == "ADR" or all(SEPARATOR_CELL.match(cell) for cell in cells):
             continue  # header and separator

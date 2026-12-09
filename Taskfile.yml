@@ -65,7 +65,8 @@ tasks:
   test:repo:
     desc: Run the repo-level tests (Claude Code hooks, ADR index in docs/README.md)
     cmds:
-      - mise exec -- python .claude/hooks/test_guard.py
+      # Bare `python`, like the hooks in .claude/settings.json, so the guard is tested on the interpreter that runs it.
+      - python .claude/hooks/test_guard.py
       - mise exec -- python scripts/check_adr_index.py
 
   # --- Contracts ---------------------------------------------------------------------------------
@@ -142,7 +143,7 @@ tasks:
       - >-
         mise exec -- uv run --project {{.DATA_DIR}} --locked {{.SYNC}} python -c
         "import platform, sys; v = platform.python_version();
-        sys.exit(None if v == '{{.DATA_PYTHON}}' else '{{.DATA_DIR}}/.venv runs Python ' + v + ', expected {{.DATA_PYTHON}}')"
+        sys.exit(None if v == '{{.DATA_PYTHON}}' else '{{.DATA_DIR}}/.venv runs Python ' + v + ', expected {{.DATA_PYTHON}}; delete {{.DATA_DIR}}/.venv and check {{.DATA_DIR}}/.python-version')"
 
   data:test:
     desc: Run the data pipeline tests (pytest; never touches the network or the model)

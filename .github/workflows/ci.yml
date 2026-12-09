@@ -154,7 +154,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/uv
-          key: uv-${{ runner.os }}-${{ hashFiles('data/uv.lock') }}
+          key: uv-${{ runner.os }}-${{ hashFiles('data/uv.lock', 'data/.python-version') }}
           restore-keys: uv-${{ runner.os }}-
 
       - name: Test
