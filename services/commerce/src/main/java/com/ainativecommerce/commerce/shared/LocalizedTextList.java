@@ -4,7 +4,8 @@ import java.util.List;
 
 /**
  * An ordered list of short texts (e.g. bullet points) in both content locales (ADR-0005). Lists may be empty and
- * are immutable. Serialized as {@code {"en": [...], "tr": [...]}}.
+ * are immutable. Serialized as exactly {@code {"en": [...], "tr": [...]}}: do not add {@code isX()}/{@code getX()}
+ * methods, which Jackson would serialize as extra members (the import schema forbids them).
  */
 public record LocalizedTextList(List<String> en, List<String> tr) {
 
@@ -17,9 +18,5 @@ public record LocalizedTextList(List<String> en, List<String> tr) {
 
     public static LocalizedTextList empty() {
         return EMPTY;
-    }
-
-    public boolean isEmpty() {
-        return en.isEmpty() && tr.isEmpty();
     }
 }
