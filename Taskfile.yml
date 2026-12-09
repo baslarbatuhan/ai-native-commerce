@@ -57,6 +57,7 @@ tasks:
     desc: Run all test suites (each service adds its own as it appears)
     cmds:
       - task: test:repo
+      - task: commerce:test
 
   test:repo:
     desc: Run the repo-level tests (Claude Code hooks)

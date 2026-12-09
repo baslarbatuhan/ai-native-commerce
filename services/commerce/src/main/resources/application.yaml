@@ -1,0 +1,45 @@
+spring:
+  application:
+    name: commerce # OTel service.name (ADR-0007)
+  datasource:
+    url: ${COMMERCE_DB_URL:jdbc:postgresql://localhost:5432/anc}
+    username: ${COMMERCE_DB_USER:anc}
+    password: ${COMMERCE_DB_PASSWORD:anc}
+  flyway:
+    schemas: commerce
+    locations: classpath:db/migration
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: commerce
+        # Jackson 3 for @JdbcTypeCode(SqlTypes.JSON); Hibernate would prefer Jackson 2 if it were on the classpath.
+        type:
+          json_format_mapper: jackson3
+
+anc:
+  catalog:
+    currency: TRY # catalog base currency (ADR-0006)
+    # import.location: set per profile (application-dev.yaml) to import a catalog file at startup
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  observations:
+    conventions: open-telemetry
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    otlp:
+      # Base OTLP/HTTP endpoint; Boot appends /v1/traces, /v1/metrics and /v1/logs. OTEL_EXPORTER_OTLP_ENDPOINT overrides it.
+      endpoint: http://localhost:4318
+
+# JDBC spans through datasource-micrometer; never record parameter values.
+jdbc:
+  datasource-proxy:
+    include-parameter-values: false

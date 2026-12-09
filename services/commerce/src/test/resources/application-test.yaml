@@ -1,0 +1,14 @@
+# Test profile: nothing is exported over OTLP (ADR-0007). Tracing itself stays on, so spans and trace ids exist.
+management:
+  tracing:
+    export:
+      otlp:
+        enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  logging:
+    export:
+      otlp:
+        enabled: false
