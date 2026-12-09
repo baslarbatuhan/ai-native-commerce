@@ -20,11 +20,21 @@ secrets/
 # --- Claude Code (personal overrides only; shared config is committed)
 .claude/settings.local.json
 CLAUDE.local.md
+# Agent git worktrees
+.claude/worktrees/
 
 # --- Java / Maven
 target/
 *.class
 hs_err_pid*
+# jdtls / Eclipse project metadata (written by the jdtls language server)
+.classpath
+.project
+.settings/
+.factorypath
+services/*/bin/
+# Root build/ output (Spring Modulith's generated-spring-modulith from jdtls annotation processing)
+/build/
 
 # --- Python
 __pycache__/
