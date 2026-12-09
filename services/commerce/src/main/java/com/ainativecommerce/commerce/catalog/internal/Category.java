@@ -79,15 +79,33 @@ public class Category {
         return category;
     }
 
-    /** Applies a new position and name; returns {@code false} (and changes nothing) if both are unchanged. */
+    /**
+     * Applies a new position and name; returns {@code false} (and changes nothing) if both are unchanged and the
+     * stored slugs are the ones the name yields (so released placeholder slugs are always replaced).
+     */
     boolean update(int position, LocalizedText name, Instant now) {
-        if (this.position == position && name().equals(name)) {
+        if (this.position == position && name().equals(name) && !slugsChangeFor(name)) {
             return false;
         }
         this.position = position;
         applyName(name);
         this.updatedAt = now;
         return true;
+    }
+
+    /** Whether applying {@code name} would change either stored slug. */
+    boolean slugsChangeFor(LocalizedText name) {
+        return !slugEn.equals(Slugger.categorySlug(name.en())) || !slugTr.equals(Slugger.categorySlug(name.tr()));
+    }
+
+    /**
+     * Replaces both slugs with placeholders that are unique per row ({@code tmp-en-<id>}, {@code tmp-tr-<id>}), so
+     * that, once flushed, the old slugs are free for other rows in the same transaction. The caller must apply the
+     * real name before the transaction commits.
+     */
+    void releaseSlugs() {
+        this.slugEn = "tmp-en-" + id;
+        this.slugTr = "tmp-tr-" + id;
     }
 
     private void applyName(LocalizedText name) {

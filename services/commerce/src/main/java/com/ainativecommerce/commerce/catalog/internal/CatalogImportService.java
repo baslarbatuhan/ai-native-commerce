@@ -95,7 +95,14 @@ class CatalogImportService implements CatalogImport {
         return writeProduct(product);
     }
 
-    /** Upserts categories parents first (by key depth) in one transaction; results are in input order. */
+    /**
+     * Upserts categories parents first (by key depth) in one transaction; results are in input order.
+     *
+     * <p>Slugs may move between rows within one import (a renamed category's old slug taken by a new one, two names
+     * swapped). The slug UNIQUE constraints are checked per statement and Hibernate flushes inserts before updates,
+     * so every stored category whose slugs change first gets unique placeholder slugs, flushed on their own; the real
+     * slugs and the inserts follow in a second flush. The validator has already proven the final state is unique.
+     */
     private List<UpsertResult> writeCategories(List<CategoryImport> categoryImports) {
         if (categoryImports.isEmpty()) {
             return List.of();
@@ -107,6 +114,17 @@ class CatalogImportService implements CatalogImport {
                     .findAllByKeyIn(
                             categoryImports.stream().map(CategoryImport::key).toList())
                     .forEach(c -> byKey.put(c.key(), c));
+            boolean released = false;
+            for (CategoryImport imported : categoryImports) {
+                Category existing = byKey.get(imported.key());
+                if (existing != null && existing.slugsChangeFor(imported.name())) {
+                    existing.releaseSlugs();
+                    released = true;
+                }
+            }
+            if (released) {
+                categories.flush();
+            }
             Map<String, UpsertResult> results = new HashMap<>();
             List<CategoryImport> parentsFirst = categoryImports.stream()
                     .sorted(Comparator.comparingInt(CategoryImport::depth).thenComparing(CategoryImport::key))
