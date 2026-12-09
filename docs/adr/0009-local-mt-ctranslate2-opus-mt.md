@@ -60,7 +60,8 @@ original Marian release is `Tatoeba-MT-models/eng-tur/opusTCv20210807+bt_transfo
 We choose **Option C**: CTranslate2's OPUS-MT converter with int8 quantization on the official OPUS-MT zip (called
 through its Python API, so no subprocess), inference with `ctranslate2.Translator(compute_type="int8")` +
 `sentencepiece` (`source.spm` / `target.spm` from the same zip), beam size 4, `max_decoding_length` 256, inputs
-split into sentences. Only one adapter module imports `ctranslate2`. The zip URL and its SHA-256 are pinned in
+split into sentences. Only one adapter module imports `ctranslate2` (runtime and `ctranslate2.converters`), and
+it exposes both the conversion and the translator. The zip URL and its SHA-256 are pinned in
 `data/config/sources.yaml`; the converted model lives in the gitignored cache (`data/cache/models/`), and the
 zip and the extracted `.npz` are deleted after conversion. The model fingerprint (zip SHA-256 + `ctranslate2` and
 `sentencepiece` versions + compute type + decoding and QA/retry settings) keys the translation cache, whose value

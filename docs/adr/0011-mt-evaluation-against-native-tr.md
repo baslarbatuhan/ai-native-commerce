@@ -54,8 +54,12 @@ inconsistent**, so it is a noisy reference. The eval must be $0, CPU-only, repro
 - **Smoke floor (the only gate, in `anc_data eval`, never in CI):** MT chrF on names must beat the identity
   baseline by **≥ 15 points**; otherwise `eval` exits non-zero and the seed is not committed.
 - **Report:** `data/eval/mt/report.md` (generated, committed) + `metrics.json`, with the caveat about the
-  reference, the signatures, and 30 random side-by-side examples (EN / MT / native TR) for a human spot-check. It
-  quotes ABO text, so its header carries the CC BY 4.0 attribution and links `data/seed/NOTICE.md`.
+  reference, the signatures, and 30 side-by-side examples (EN / MT / native TR) for a human spot-check, chosen as
+  the 30 best-ranked pairs by the `anc-mt-eval-v1` hash rank (never at random). It quotes ABO text, so its header
+  carries the CC BY 4.0 attribution and links `data/seed/NOTICE.md`.
+- **Deterministic output:** metrics are rounded to fixed decimals, the bootstrap keeps sacrebleu's default fixed
+  seed (`SACREBLEU_SEED` is never set), and the report and `metrics.json` carry no timestamps or run facts, so a
+  warm-cache rerun reproduces them byte for byte.
 
 ## Consequences
 

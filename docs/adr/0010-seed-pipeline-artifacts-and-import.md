@@ -56,7 +56,8 @@ idempotent, whole-batch-validated import behind `anc.catalog.import.location` (A
   with a Python port of commerce's category slugger, that category slugs are unique and don't collide with the
   commerce fixtures (`sample-catalog.json`, `test-catalog.json`) that share the IT database.
 - **Exit after import:** the context is closed only after the `catalog.import` observation has stopped (preferably
-  on `ApplicationReadyEvent`), so the JVM exits 0 on success and non-zero on a failed import.
+  on `ApplicationReadyEvent`), so the JVM exits 0 on success and non-zero on a failed import. The flag never exits
+  without an import: with a blank or missing location (which disables the loader) it fails startup.
 - **Tasks:** `task data:seed` = `data:validate` + the commerce one-shot import (no ABO/model download, no MT; needs
   `task dev`). `task data:build` = full rebuild (prompts first: ~1 GB download, ~1 h CPU). `task data:eval`,
   `task data:test`, `task data:typecheck`.
