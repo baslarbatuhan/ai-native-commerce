@@ -1,9 +1,13 @@
 # Single entrypoint for ai-native-commerce. `task --list` shows all tasks.
-# Cross-platform by design (native Windows dev, Linux CI): no bash-only syntax in commands.
+# Cross-platform by design (native Windows dev, Linux CI): no bash-only syntax in commands. Where Windows and
+# Linux/macOS need different commands, each command carries its own `platforms:`.
 version: '3'
 
 vars:
   COMPOSE: docker compose -f deploy/compose/compose.yaml
+  # Pinned with the contract toolchain (ADR-0008); `.claude/settings.json` allows exactly this command.
+  REDOCLY: npx --yes @redocly/cli@2.89.0
+  COMMERCE_DIR: services/commerce
 
 tasks:
   default:
@@ -52,4 +56,54 @@ tasks:
   test:
     desc: Run all test suites (each service adds its own as it appears)
     cmds:
+      - task: test:repo
+
+  test:repo:
+    desc: Run the repo-level tests (Claude Code hooks)
+    cmds:
       - python .claude/hooks/test_guard.py
+
+  # --- Contracts ---------------------------------------------------------------------------------
+
+  contracts:lint:
+    desc: Lint the OpenAPI contracts with Redocly (0 errors and 0 warnings expected)
+    cmds:
+      - mise exec -- {{.REDOCLY}} lint --config contracts/redocly.yaml contracts/commerce.yaml
+
+  # --- Commerce service (Spring Boot, services/commerce) -----------------------------------------
+  # Java always runs through `mise exec`, so JAVA_HOME is the pinned Java 25 and not a global JDK.
+  # Extra Maven arguments go after `--`, e.g. `task commerce:test -- -Dit.test=CatalogImportIT`.
+  # On Windows they pass through `cmd /c`, so cmd metacharacters (& | ^ % < >) in them are not supported.
+
+  commerce:test:
+    desc: 'Build and test commerce: unit tests, Testcontainers ITs and the Spotless check (mvnw verify)'
+    cmds:
+      - task: commerce:mvnw
+        vars: { ARGS: 'verify {{.CLI_ARGS}}' }
+
+  commerce:run:
+    desc: Run commerce locally with the dev profile (needs `task dev`)
+    cmds:
+      - task: commerce:mvnw
+        vars: { ARGS: 'spring-boot:run -Dspring-boot.run.profiles=dev {{.CLI_ARGS}}' }
+
+  commerce:format:
+    desc: Format the commerce Java sources (spotless:apply)
+    cmds:
+      - task: commerce:mvnw
+        vars: { ARGS: 'spotless:apply {{.CLI_ARGS}}' }
+
+  commerce:mvnw:
+    internal: true
+    dir: '{{.COMMERCE_DIR}}'
+    preconditions:
+      - sh: test -f "{{.ROOT_DIR}}/{{.COMMERCE_DIR}}/pom.xml"
+        msg: '{{.COMMERCE_DIR}}/pom.xml does not exist yet (the service is created in increment 1.1, T3)'
+    cmds:
+      # `.\mvnw.cmd`, not `mvnw.cmd`: cmd.exe does not search the current directory when
+      # NoDefaultCurrentDirectoryInExePath is set (Claude Code sets it). Single quotes keep Task's
+      # POSIX shell from treating the backslash as an escape.
+      - cmd: mise exec -- cmd /c '.\mvnw.cmd' {{.ARGS}}
+        platforms: [windows]
+      - cmd: mise exec -- ./mvnw {{.ARGS}}
+        platforms: [linux, darwin]
