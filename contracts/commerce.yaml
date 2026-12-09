@@ -14,9 +14,13 @@ info:
     - **Localization (ADR-0005):** content is bilingual. Every human-readable field is returned in **both**
       locales (`LocalizedText`: `{"en": "...", "tr": "..."}`); clients pick the one they render. There is no
       `Accept-Language` negotiation. Attribute labels and UI strings live in the storefront.
-    - **Slugs (ADR-0005):** each product has one slug per locale, of the form `<name>-<sku>`, which is
-      unique across both locales. `GET /api/v1/products/by-slug/{slug}` accepts either locale's slug; clients
-      compare `slug[locale]` with the requested slug and redirect to the canonical one when they differ.
+    - **Slugs (ADR-0005):** each product has one slug per locale, of the form `<name>-<sku>` (or just `<sku>`
+      when the name yields no slug characters), which is unique across both locales. SKUs are hyphen-free, so the
+      last slug segment is always the SKU. `GET /api/v1/products/by-slug/{slug}` accepts either locale's slug;
+      clients compare `slug[locale]` with the requested slug and redirect to the canonical one when they differ.
+      Category slugs are resolved by clients through `GET /api/v1/categories`.
+    - **Optional members are omitted, never `null`** (e.g. `brand`, `description`, `primaryImage`, image
+      `width`/`height`, problem `instance`/`traceId`). Clients must treat a missing member as "unknown/none".
     - **Money (ADR-0006):** `{"amount": "1299.90", "currency": "TRY"}`, with the amount as a decimal **string**.
       The whole catalog is priced in one base currency (TRY); price filters use it.
     - **Identifiers:** UUIDv7 strings.
@@ -24,13 +28,14 @@ info:
       default 24) query parameters; responses are `{"content": [...], "page": {number, size, totalElements,
       totalPages}}`. A page beyond the last one returns an empty `content` with valid metadata.
     - **Errors:** [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details,
-      `application/problem+json`. Problem `type` values are URI references relative to the API base:
+      `application/problem+json`. Problem `type` values are absolute URIs used as identifiers only; they are
+      deliberately non-dereferenceable (`.example` is a reserved TLD) and clients must not fetch them:
 
       | type | status | meaning |
       |---|---|---|
-      | `/problems/validation-error` | 400 | One or more parameters are invalid; see `errors`. |
-      | `/problems/not-found` | 404 | The addressed resource does not exist or is not active. |
-      | `/problems/internal-error` | 500 | Unexpected failure; quote `traceId` when reporting it. |
+      | `https://ai-native-commerce.example/problems/validation-error` | 400 | One or more parameters are invalid; see `errors`. |
+      | `https://ai-native-commerce.example/problems/not-found` | 404 | The addressed resource does not exist or is not active. |
+      | `https://ai-native-commerce.example/problems/internal-error` | 500 | Unexpected failure; quote `traceId` when reporting it. |
 
       Clients must treat an unknown `type` like `about:blank` (status semantics only) and ignore unknown members.
     - **Authentication:** none in 1.1 (public read API). OIDC bearer tokens arrive with increment 1.6.
@@ -57,7 +62,7 @@ paths:
       description: |
         Returns a page of active products. Filters combine with AND. `categoryId` includes all descendant
         categories; an unknown `categoryId` yields an empty page (filters never return 404).
-        Sorting is stable: ties are broken by product id.
+        Sorting is stable: ties are broken by product id (see `ProductSort` for the direction per sort).
       parameters:
         - $ref: '#/components/parameters/CategoryIdQuery'
         - $ref: '#/components/parameters/MinPriceQuery'
@@ -201,6 +206,8 @@ paths:
       description: |
         Returns the whole category hierarchy (about 30 nodes), roots first, siblings ordered by their
         configured position. `productCount` counts active products in the node and all of its descendants.
+        There is no by-slug category endpoint: clients resolve a category slug (either locale) to its `id`
+        through this tree, then filter `GET /api/v1/products` with `categoryId`.
       responses:
         '200':
           description: The category tree.
@@ -298,7 +305,7 @@ components:
       name: sort
       in: query
       required: false
-      description: Sort order. Ties are broken by product id.
+      description: Sort order. Ties are broken by product id (descending for `newest` and `price_desc`, ascending otherwise).
       schema:
         $ref: '#/components/schemas/ProductSort'
       example: price_asc
@@ -331,7 +338,7 @@ components:
             validationError:
               summary: Two invalid query parameters
               value:
-                type: /problems/validation-error
+                type: https://ai-native-commerce.example/problems/validation-error
                 title: Invalid request parameters
                 status: 400
                 detail: 2 request parameters are invalid.
@@ -354,7 +361,7 @@ components:
             productNotFound:
               summary: Unknown product id
               value:
-                type: /problems/not-found
+                type: https://ai-native-commerce.example/problems/not-found
                 title: Resource not found
                 status: 404
                 detail: No active product with id 0193f0a1-4c2e-7b5d-9a10-3e5f7c9d1b2a.
@@ -370,7 +377,7 @@ components:
             internalError:
               summary: Unexpected failure
               value:
-                type: /problems/internal-error
+                type: https://ai-native-commerce.example/problems/internal-error
                 title: Internal server error
                 status: 500
                 detail: An unexpected error occurred. Quote the traceId when reporting it.
@@ -449,7 +456,7 @@ components:
               en: Cookware
               tr: Pişirme Gereçleri
         createdAt: '2026-12-09T10:15:30Z'
-        updatedAt: '2026-12-09T10:15:30Z'
+        updatedAt: '2026-12-09T11:40:00Z'
 
   schemas:
     LocalizedText:
@@ -553,6 +560,7 @@ components:
         url:
           type: string
           format: uri
+          pattern: '^https://'
           description: Absolute HTTPS URL of the image.
         width:
           type: integer
@@ -587,10 +595,12 @@ components:
     ProductSort:
       type: string
       description: |
-        - `newest`: most recently created first (default)
-        - `price_asc` / `price_desc`: by price
-        - `name_en_asc`: by English name (ICU `en` collation)
-        - `name_tr_asc`: by Turkish name (ICU `tr` collation)
+        Every sort ends with a product-id tie-break, so paging is stable:
+        - `newest`: `createdAt` descending, then `id` descending (default)
+        - `price_asc`: price ascending, then `id` ascending
+        - `price_desc`: price descending, then `id` descending
+        - `name_en_asc`: English name ascending (ICU `en` collation), then `id` ascending
+        - `name_tr_asc`: Turkish name ascending (ICU `tr` collation), then `id` ascending
       enum: [newest, price_asc, price_desc, name_en_asc, name_tr_asc]
       default: newest
       examples:
@@ -676,8 +686,8 @@ components:
           format: uuid
         sku:
           type: string
-          description: Merchant SKU (the ABO item id for the seed catalog). Unique.
-          pattern: '^[A-Z0-9][A-Z0-9-]{2,39}$'
+          description: Merchant SKU (the ABO item id for the seed catalog). Unique, uppercase alphanumeric, no hyphens.
+          pattern: '^[A-Z0-9]{3,40}$'
         slug:
           $ref: '#/components/schemas/LocalizedSlug'
         name:
@@ -875,8 +885,8 @@ components:
       properties:
         type:
           type: string
-          format: uri-reference
-          description: Problem type; see the table in the API description.
+          format: uri
+          description: Problem type (absolute, non-dereferenceable URI); see the table in the API description.
         title:
           type: string
           description: Short, human-readable summary of the problem type (English).
@@ -898,11 +908,11 @@ components:
           description: W3C trace id of the request, for correlating with Grafana Tempo.
         errors:
           type: array
-          description: Present for `/problems/validation-error`.
+          description: Present for `https://ai-native-commerce.example/problems/validation-error` only.
           items:
             $ref: '#/components/schemas/InvalidParam'
       examples:
-        - type: /problems/not-found
+        - type: https://ai-native-commerce.example/problems/not-found
           title: Resource not found
           status: 404
           detail: No active product with slug kuzina-yapismaz-kizartma-tavasi-28-cm-b07kxq9rz4.

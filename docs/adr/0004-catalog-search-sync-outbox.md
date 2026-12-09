@@ -53,13 +53,16 @@ We choose **Option C**.
   `event_id uuid` (idempotency key), `aggregate_type`, `aggregate_id`, `event_type`
   (`catalog.product.upserted`), `schema_version`, `payload jsonb`, `occurred_at`, `trace_parent` (W3C).
   Index `(tx_id, id)`.
-- **Consumer contract:** view `commerce.catalog_events_v1` (product events only) plus the payload JSON Schema
-  `contracts/events/catalog.product.upserted.v1.schema.json`. A breaking change adds `_v2`; it never edits `_v1`.
+- **Consumer contract:** view `commerce.catalog_events_v1` (product events only), specified column by column
+  (types, nullability, polling query, xid8 handling in psycopg) in `contracts/events/catalog_events_v1.md`, plus
+  the payload JSON Schema `contracts/events/catalog.product.upserted.v1.schema.json`. A breaking change adds
+  `_v2`; it never edits `_v1`.
 - **Writer:** inside its transaction, `catalog` publishes `ProductUpserted` (a Spring event). A synchronous
   `@EventListener` in `catalog` maps it to the v1 payload and calls the `outbox` module's `OutboxAppender`, so the
   product and outbox rows commit or roll back together. An upsert that changes nothing emits nothing. `outbox` is a
   generic shared Modulith module, reused by order events in 4.1.
-- **Gap-safe polling** (sequence values can commit out of order, so `id > cursor` alone can skip rows):
+- **Gap-safe polling** (sequence values can commit out of order, so `id > cursor` alone can skip rows; the
+  canonical, driver-ready version is in `contracts/events/catalog_events_v1.md`):
   ```sql
   SELECT * FROM commerce.catalog_events_v1
   WHERE (tx_id, id) > (:last_tx_id, :last_id)
@@ -75,6 +78,11 @@ We choose **Option C**.
   `sku` and category `key`). Its callers are integration tests and a startup loader
   (`anc.catalog.import.location`) that reads the `contracts/seed/catalog-import.v1.schema.json` format: sample data
   in 1.1, the ABO seed in 1.2. HTTP write APIs come only with the Phase 5 admin, behind the `admin` role.
+- **Categories in the import:** a category's parent is derived from its key prefix (`home-kitchen/cookware` →
+  `home-kitchen`), and every parent key must be in the file. Moving a category therefore means a new key: its
+  products' `categoryKey` changes, so their content (`categoryId`, `categoryPath`) changes, their version is bumped
+  and one event per product is emitted. Renaming or reordering a category emits no product events, because the
+  payload carries category ids only (names come from the category tree API).
 - **Retention:** no purge in Phase 1. A new index bootstraps by replaying from cursor `(0,0)`; each payload is a
   full snapshot, so the last event per product wins.
 - **Modulith EPR** is not used in 1.1. It arrives with the first asynchronous cross-module listener (1.7), with its

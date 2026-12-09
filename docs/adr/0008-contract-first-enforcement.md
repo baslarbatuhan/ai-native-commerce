@@ -40,12 +40,19 @@ Constraints: OpenAPI 3.1, Spring Boot 4 / Jackson 3, Windows + Linux, $0, and ag
 We choose **Option C**.
 
 - **Lint:** `task contracts:lint` runs `@redocly/cli@2.89.0 lint` with `contracts/redocly.yaml` (recommended ruleset
-  plus `operation-4xx-problem-details-rfc7807`, `no-invalid-media-type-examples` and `no-invalid-schema-examples`
-  as errors). It runs in CI on every PR.
+  plus `operation-4xx-problem-details-rfc7807`, `operation-4xx-response`, `no-invalid-media-type-examples` and
+  `no-invalid-schema-examples` as errors). Justified exceptions go into `contracts/.redocly.lint-ignore.yaml`, one
+  JSON pointer each, with a reason. It runs in CI on every PR.
 - **Validation tests (commerce):** a test helper loads `contracts/commerce.yaml` (path from the repo root) and validates
   every integration-test response body against the operation's documented response schema for that status
   (`200` and each documented `4xx`). Each operation in the contract must have at least one validated test. A test
   enumerates the contract's operations and fails if one is missing.
+- **Request-parameter drift:** a parameterized test derived from the contract sends, for **every** constrained
+  query and path parameter (pattern, format, enum, minimum/maximum, type), at least one violating value and expects
+  `400` with `type` `https://ai-native-commerce.example/problems/validation-error` and an `errors[]` entry naming
+  that parameter. A parameter constraint added to the contract without matching server validation fails this test.
+- **Problem types** are absolute, non-dereferenceable URIs under `https://ai-native-commerce.example/problems/`
+  (`.example` is reserved, RFC 9457 allows non-resolvable type URIs); the table in `commerce.yaml` is the registry.
 - **Event and import formats:** JSON Schema files in `contracts/events/` and `contracts/seed/`, validated with the
   same library in commerce tests and with `jsonschema` in Python (1.2, 1.4).
 - **Versioning:** additive changes bump `info.version` minor. Breaking changes need a new path version

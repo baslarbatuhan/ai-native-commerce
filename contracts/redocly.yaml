@@ -11,7 +11,8 @@ rules:
   no-invalid-schema-examples: error
   # Explicit `security: []` documents that the 1.1 API is public on purpose; 1.6 adds OIDC.
   security-defined: error
-  # GET /api/v1/categories has no client-caused failure mode, so it documents no 4xx; keep this a warning.
-  operation-4xx-response: warn
+  # Every operation documents a 4xx. The single exception (GET /api/v1/categories has no client-caused
+  # failure mode) is listed in contracts/.redocly.lint-ignore.yaml, so new exceptions need an explicit entry.
+  operation-4xx-response: error
   # The only server is the local dev URL (localhost:8080) on purpose; deployed URLs arrive with 1.9/Phase 2.
   no-server-example.com: off
