@@ -75,6 +75,12 @@ these steps: `saveAndFlush` (bumps `@Version`), publish `ProductUpserted`, then 
 listener with the highest precedence) appends one `catalog.product.upserted` row. An upsert with equal content
 writes nothing.
 
+The outbox is append-only and replayed, so an invalid payload would be a poison event forever. There are two guards:
+`CatalogImportValidator` validates every caller's input against `catalog-import.v1.schema.json`, whatever the
+entry point. `OutboxProjector` validates the exact JSON it appends against `catalog.product.upserted.v1.schema.json`
+and fails the transaction on a violation. Value types serialized into payloads must expose only their contract
+members. Jackson picks up `isX()`/`getX()` methods as extra properties.
+
 ## Observability (ADR-0007)
 
 `spring-boot-starter-opentelemetry` handles traces and metrics over OTLP. The OTel Logback appender

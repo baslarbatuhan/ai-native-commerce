@@ -3,6 +3,7 @@ package com.ainativecommerce.commerce.catalog.internal;
 import com.ainativecommerce.commerce.catalog.CatalogImportException;
 import com.ainativecommerce.commerce.catalog.CategoryImport;
 import com.ainativecommerce.commerce.catalog.ProductImport;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -15,12 +16,20 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Checks an import before anything is written (ADR-0004, ADR-0005). All problems are collected and reported
  * together in one {@link CatalogImportException}.
  *
  * <ul>
+ *   <li>every category and product satisfies {@code contracts/seed/catalog-import.v1.schema.json} (key and SKU
+ *       patterns, HTTPS image URIs, snake_case attribute keys, non-empty texts, ...), whatever the entry point.
+ *       This is the single source of truth for the per-field rules, so a Java caller can never produce an outbox
+ *       payload that violates the event schema;
  *   <li>every price is in the catalog base currency ({@code anc.catalog.currency});
  *   <li>category keys and product SKUs are unique within the batch;
  *   <li>every category's parent key (its key prefix) is a category of the batch;
@@ -34,6 +43,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 class CatalogImportValidator {
 
+    private static final ContractSchema IMPORT_SCHEMA = ContractSchema.load(ContractSchema.CATALOG_IMPORT_V1);
+
+    /** Serializes commands in the import-file shape: absent optional members are omitted, never {@code null}. */
+    private static final JsonMapper IMPORT_SHAPE = JsonMapper.builder()
+            .changeDefaultPropertyInclusion(inclusion -> inclusion.withValueInclusion(JsonInclude.Include.NON_NULL))
+            .build();
+
     private final CategoryRepository categories;
     private final CatalogProperties properties;
 
@@ -45,6 +61,7 @@ class CatalogImportValidator {
     @Transactional(readOnly = true)
     public void validate(List<CategoryImport> categoryImports, List<ProductImport> productImports) {
         List<String> problems = new ArrayList<>();
+        checkContract(categoryImports, productImports, problems);
         checkDuplicates(categoryImports, CategoryImport::key, "category key", problems);
         checkDuplicates(productImports, ProductImport::sku, "product SKU", problems);
         checkParents(categoryImports, problems);
@@ -53,6 +70,34 @@ class CatalogImportValidator {
         checkProductCategories(categoryImports, productImports, problems);
         if (!problems.isEmpty()) {
             throw new CatalogImportException(problems);
+        }
+    }
+
+    /**
+     * Validates each item as a one-item import document, so a problem names the item it belongs to. The wrapper's
+     * JSON pointer prefix ({@code /categories/0}, {@code /products/0}) is dropped from the messages.
+     */
+    private static void checkContract(
+            List<CategoryImport> categoryImports, List<ProductImport> productImports, List<String> problems) {
+        for (CategoryImport category : categoryImports) {
+            validateItem("categories", category, problems, "Category '" + category.key() + "'");
+        }
+        for (ProductImport product : productImports) {
+            validateItem("products", product, problems, "Product '" + product.sku() + "'");
+        }
+    }
+
+    private static void validateItem(String member, Object item, List<String> problems, String label) {
+        ObjectNode document = IMPORT_SHAPE.createObjectNode();
+        document.put("formatVersion", 1);
+        ArrayNode categoriesArray = document.putArray("categories");
+        ArrayNode productsArray = document.putArray("products");
+        JsonNode itemNode = IMPORT_SHAPE.valueToTree(item);
+        (member.equals("categories") ? categoriesArray : productsArray).add(itemNode);
+        String prefix = "/" + member + "/0";
+        for (String violation : IMPORT_SCHEMA.validate(document)) {
+            problems.add(label + " violates " + ContractSchema.CATALOG_IMPORT_V1 + ": "
+                    + violation.replace(prefix + "/", "/").replace(prefix + ":", ":"));
         }
     }
 
