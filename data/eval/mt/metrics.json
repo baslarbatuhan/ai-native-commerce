@@ -80,7 +80,7 @@
         },
         "chrfpp": {
           "score": "36.87",
-          "mean": "36.89",
+          "mean": "36.88",
           "ciLow": "35.49",
           "ciHigh": "38.28",
           "signature": "nrefs:1|bs:1000|seed:12345|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
@@ -249,10 +249,10 @@
           "signature": "nrefs:1|bs:1000|seed:12345|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
         },
         "chrfpp": {
-          "score": "51.94",
-          "mean": "51.97",
+          "score": "51.95",
+          "mean": "51.98",
           "ciLow": "50.71",
-          "ciHigh": "53.23",
+          "ciHigh": "53.24",
           "signature": "nrefs:1|bs:1000|seed:12345|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
         }
       },
@@ -464,22 +464,27 @@
         "digits": 17
       },
       "postCache": {
-        "by_to_x": 74,
+        "by_to_x": 76,
         "percent_spacing": 280,
-        "inch_marks": 455,
+        "inch_marks": 453,
         "digits_fallback": 16,
         "unk_mismatch": 0
       },
       "brandPrefixedNames": 1611,
       "brandPrefixedNamesStrictMatch": 1607,
       "knownLimits": {
-        "byChains": 0,
+        "byLeftUntouched": 0,
+        "degreeSpaced": 8,
         "digitMismatch": 0,
-        "inchMarks": 0,
-        "percentSpacing": 0,
+        "inchCurlySource": 10,
+        "inchDetached": 0,
+        "inchGluedToWord": 0,
+        "inchSpaceBeforeDimensionLetter": 77,
+        "percentAfterNumber": 14,
         "unkMismatch": 0,
-        "brandLostInNames": 1,
-        "brandLostInHighlights": 18
+        "brandInsideNameLost": 1,
+        "brandLostInHighlights": 18,
+        "brandlessFindNames": 5
       }
     },
     "sampleOutcomes": {

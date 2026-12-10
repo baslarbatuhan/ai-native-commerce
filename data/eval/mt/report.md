@@ -59,7 +59,7 @@ Sample: the best-ranked pairs by `sha256("anc-mt-eval-v1:" + item_id)` (bullets:
 |---|---|---:|---|
 | MT (opus-mt-tc-big-en-tr, int8) | BLEU | 30.51 | 28.95–32.13 |
 | MT (opus-mt-tc-big-en-tr, int8) | chrF | 54.37 | 53.13–55.67 |
-| MT (opus-mt-tc-big-en-tr, int8) | chrF++ | 51.94 | 50.71–53.23 |
+| MT (opus-mt-tc-big-en-tr, int8) | chrF++ | 51.95 | 50.71–53.24 |
 | identity baseline | BLEU | 7.04 | 5.88–8.22 |
 | identity baseline | chrF | 17.09 | 16.40–17.82 |
 | identity baseline | chrF++ | 16.15 | 15.40–16.92 |
@@ -377,17 +377,22 @@ Outcomes: `ok` (no QA flag), `retried` (flagged, clean after one retry), `flagge
 
 ## Known limits
 
-Artefact classes in the seed's Turkish text (unique segments unless stated), the deterministic post-cache rule that handles each, and what is left after it. Products without a brand value cannot have their brand prefix kept.
+Artefact classes in the seed's Turkish text, the deterministic post-cache rule that handles each, and what the final text still shows. Counts are unique segments unless stated; the brand rows count products' names and highlight instances.
 
 | Artefact | Handled | Left |
 |---|---|---|
-| wrong numbers after the retry (digit runs differ) | 16 moved to `fallback_en` | 0 |
-| `<n> by <n>` dimensions (the model dropped `by`) | 74 translated as `<n> x <n>` | 0 |
-| `%` after the number or detached (`% 100`) | 280 respaced to `%100` | 0 |
-| inch mark detached from its number (`82 "W`) | 455 reattached | 0 |
+| wrong numbers (digit runs differ from the source) | 16 flagged segments kept in English (`fallback_en`) | 0 |
+| `<n> by <n>` dimensions (the model dropped `by`) | 76 given to the model as `<n> x <n>` | 0 left on purpose (years, `by 3M`) |
+| `%` spacing (`% 100`, `dayanıklı% 100`) | 280 respaced to `%100` | 14 keep the English `100%` order |
+| inch mark detached from its number (`18 "`) | 453 reattached | 0 |
+| inch mark glued to a word (`18"altın`) | a space before words; a single dimension letter stays glued (`82"W`) | 0 |
+| space before a dimension letter (`0.28" W` for `0.28"W`) | accepted, not changed | 77 |
+| curly or double-prime inch marks in the source (`12”`, `12″`) | recognised by the inch rule | 10 segments (informational) |
+| degree spacing (`60 °C'ye` for `60°C`) | standard Turkish typography, not changed | 8 |
 | out-of-vocabulary symbol lost (`unk_mismatch`) | counted as `flagged` | 0 |
-| brand prefix translated (`find.` -> `Bul`) | names with a kept brand prefix: 1607 -> 1611 (relaxed brand match) | 1 (names) |
-| brand inside a bullet translated (`Mama Bear` -> `Anne Ayı`) | not corrected (known limit) | 18 (bullets) |
+| brand prefix translated (`find.` -> `Bul`) | names with a kept brand prefix: 1607 -> 1611 (relaxed brand match) | 5 names without a brand value (nothing to detach) |
+| brand inside a name, not at its start (`… by Stone & Beam`) | not corrected | 1 names |
+| brand inside a bullet (`Mama Bear` -> `Anne Ayı`) | not corrected | 18 highlight instances |
 
 ## 30 side-by-side examples (names)
 

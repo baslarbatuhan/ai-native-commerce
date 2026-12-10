@@ -169,26 +169,31 @@
       "digits": 17
     },
     "postCache": {
-      "by_to_x": 74,
+      "by_to_x": 76,
       "percent_spacing": 280,
-      "inch_marks": 455,
+      "inch_marks": 453,
       "digits_fallback": 16,
       "unk_mismatch": 0
     },
     "brandPrefixedNames": 1611,
     "brandPrefixedNamesStrictMatch": 1607,
     "knownLimits": {
-      "byChains": 0,
+      "byLeftUntouched": 0,
+      "degreeSpaced": 8,
       "digitMismatch": 0,
-      "inchMarks": 0,
-      "percentSpacing": 0,
+      "inchCurlySource": 10,
+      "inchDetached": 0,
+      "inchGluedToWord": 0,
+      "inchSpaceBeforeDimensionLetter": 77,
+      "percentAfterNumber": 14,
       "unkMismatch": 0,
-      "brandLostInNames": 1,
-      "brandLostInHighlights": 18
+      "brandInsideNameLost": 1,
+      "brandLostInHighlights": 18,
+      "brandlessFindNames": 5
     }
   },
   "catalog": {
     "file": "catalog.v1.json",
-    "sha256": "1716b9c0f66596c650dcd9011e4135136d64afe1ebdcbb94326eb2e1740a59aa"
+    "sha256": "0e7faf6724a675cccec54b4236e542471da5cedbc930d9382b15288b4e4525f3"
   }
 }
