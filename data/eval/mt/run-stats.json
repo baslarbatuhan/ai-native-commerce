@@ -1,0 +1,51 @@
+{
+  "build": {
+    "wallSeconds": 1713.7,
+    "translateSeconds": 1672.1,
+    "segmentsRequested": 8899,
+    "cacheHits": 0,
+    "cacheMisses": 8899,
+    "retries": 39,
+    "sourceTokens": 145890,
+    "targetTokens": 148760,
+    "targetTokensPerSecond": 89.0,
+    "segmentsPerSecond": 5.32,
+    "outcomes": {
+      "flagged": 35,
+      "ok": 8860,
+      "retried": 4
+    },
+    "peakRssMiB": 798.7,
+    "intraThreads": 0,
+    "cpuCount": 20,
+    "platform": "Windows-11-10.0.26200-SP0",
+    "machine": "AMD64",
+    "python": "3.14.11",
+    "ctranslate2": "4.9.2",
+    "sentencepiece": "0.2.3"
+  },
+  "eval": {
+    "wallSeconds": 219.9,
+    "translateSeconds": 192.2,
+    "segmentsRequested": 1664,
+    "cacheHits": 0,
+    "cacheMisses": 1660,
+    "retries": 8,
+    "sourceTokens": 29200,
+    "targetTokens": 29780,
+    "targetTokensPerSecond": 154.9,
+    "segmentsPerSecond": 8.64,
+    "outcomes": {
+      "flagged": 8,
+      "ok": 1656
+    },
+    "peakRssMiB": 798.9,
+    "intraThreads": 0,
+    "cpuCount": 20,
+    "platform": "Windows-11-10.0.26200-SP0",
+    "machine": "AMD64",
+    "python": "3.14.11",
+    "ctranslate2": "4.9.2",
+    "sentencepiece": "0.2.3"
+  }
+}

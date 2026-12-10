@@ -1,0 +1,177 @@
+{
+  "manifestVersion": 1,
+  "selectionVersion": "anc-select-v1",
+  "python": "3.14.11",
+  "inputs": [
+    {
+      "name": "listings_0.json.gz",
+      "sha256": "c5e7723f4a4afa3da4f35c497ab30ac0f8ee5b3e473ec0ffa897511e127e9324"
+    },
+    {
+      "name": "listings_1.json.gz",
+      "sha256": "3c1b0d27a008d7db96b22baac53f613cba3322ae1bddca3da90f92c2834550c2"
+    },
+    {
+      "name": "listings_2.json.gz",
+      "sha256": "90efc22137ddff87db5889d807b60c19e39f157d74ae7f4e8e95270223cbbf3c"
+    },
+    {
+      "name": "listings_3.json.gz",
+      "sha256": "72ffc22271d1ce3e091731c12a24d6875c9864a11fc1966272248b018e25a291"
+    },
+    {
+      "name": "listings_4.json.gz",
+      "sha256": "7ff0d40dbfa23c6f0972e1814177f15aa866511f96e4720e5c860c9d314719c5"
+    },
+    {
+      "name": "listings_5.json.gz",
+      "sha256": "06b88440b35b47a1924ba15e4b2a7b86b62069fd3a02b79bbf361ef9371d8f7f"
+    },
+    {
+      "name": "listings_6.json.gz",
+      "sha256": "2cea3adb5f6d8680f62676e6bbb5e3585a08e089687199755dbfe97d23e60376"
+    },
+    {
+      "name": "listings_7.json.gz",
+      "sha256": "8a1a5a4c7c8b426cc081baeb51c84e934218934faffd439732bafd567d4e4c1c"
+    },
+    {
+      "name": "listings_8.json.gz",
+      "sha256": "5bcaf1ed85c34f204da3d3e787730ad228a96c410565a4fdb57826a297d868cc"
+    },
+    {
+      "name": "listings_9.json.gz",
+      "sha256": "e1a8d0ce00d7d1b858db7bcc384e3301a939f449ded3c04aa8e1ef6bd2a123ae"
+    },
+    {
+      "name": "listings_a.json.gz",
+      "sha256": "1655cdb9b83e46f3d5bf870bb92ba4259cb3ba85c7e3fc19786f4da1ba60d648"
+    },
+    {
+      "name": "listings_b.json.gz",
+      "sha256": "73df50844054d7f33553012f6f606e8128bc83762acadf9a63440ee39f55349b"
+    },
+    {
+      "name": "listings_c.json.gz",
+      "sha256": "6339e61243aa6c9ea88c29cfc72e1e005a7c6c2152185e21ceabe8c8046271c6"
+    },
+    {
+      "name": "listings_d.json.gz",
+      "sha256": "b7e252bbff66da0084420ccbbec6d36ed251cadefb1daababd3709114a07e299"
+    },
+    {
+      "name": "listings_e.json.gz",
+      "sha256": "9240ddbe9f1712c2179ca8eb2f70efa4053a243bbb2609df3609d4933524a45a"
+    },
+    {
+      "name": "listings_f.json.gz",
+      "sha256": "0ef3dd735b0542d017c45d7feb939eeeb01d4d1b37398d17b031fd84d8f5bb1b"
+    },
+    {
+      "name": "images.csv.gz",
+      "sha256": "915263ef354d7a5d3503e899e610082f510c0011cccd5b4dc4f4c5efa86ef539"
+    }
+  ],
+  "translator": {
+    "kind": "opus-mt-ct2",
+    "pipeline": "anc-mt-v1",
+    "model": "opus-mt-tc-big-en-tr",
+    "zipSha256": "cfa3273c4077870dcaafc97f244f740cc58d7bf5501b83be98b4d91cd1a7d1cb",
+    "ctranslate2": "4.9.2",
+    "sentencepiece": "0.2.3",
+    "computeType": "int8",
+    "decoding": {
+      "beamSize": 4,
+      "maxDecodingLength": 256,
+      "maxBatchSize": 32,
+      "repetitionPenalty": "1",
+      "noRepeatNgramSize": 0
+    },
+    "retry": {
+      "beamSize": 5,
+      "maxDecodingLength": 256,
+      "maxBatchSize": 32,
+      "repetitionPenalty": "1.2",
+      "noRepeatNgramSize": 3
+    },
+    "qa": {
+      "minChars": 20,
+      "lengthRatio": [
+        "0.6",
+        "2"
+      ],
+      "repeatNgram": 3,
+      "repeatTimes": 3,
+      "untranslatedMinWords": 3
+    },
+    "fingerprint": "928a385cd52e5067e5115c3003ecbee5632e633442bb25ba98f2b404d6a73530"
+  },
+  "counts": {
+    "categories": 34,
+    "products": 2000,
+    "perRoot": {
+      "beauty-personal-care": 250,
+      "bed-bath": 250,
+      "furniture": 250,
+      "home-decor": 250,
+      "jewelry": 250,
+      "kitchen-dining": 250,
+      "shoes": 250,
+      "sports-outdoors": 250
+    },
+    "perLeaf": {
+      "beauty-personal-care/bath-body": 63,
+      "beauty-personal-care/hair-care": 58,
+      "beauty-personal-care/personal-care": 66,
+      "beauty-personal-care/skin-care": 63,
+      "bed-bath/bedding": 125,
+      "bed-bath/home-textiles": 125,
+      "furniture/beds": 62,
+      "furniture/seating": 63,
+      "furniture/storage": 62,
+      "furniture/tables-desks": 63,
+      "home-decor/accents": 62,
+      "home-decor/lighting": 63,
+      "home-decor/rugs": 63,
+      "home-decor/wall-decor": 62,
+      "jewelry/earrings": 83,
+      "jewelry/necklaces-bracelets": 83,
+      "jewelry/rings": 84,
+      "kitchen-dining/cookware": 63,
+      "kitchen-dining/drinkware": 62,
+      "kitchen-dining/kitchen-tools": 62,
+      "kitchen-dining/tableware": 63,
+      "shoes/boots": 83,
+      "shoes/sandals": 83,
+      "shoes/shoes-sneakers": 84,
+      "sports-outdoors/fitness": 84,
+      "sports-outdoors/sports-gear": 166
+    }
+  },
+  "selection": {
+    "warnings": [],
+    "skuCollisions": [],
+    "variantDrops": 7665
+  },
+  "translation": {
+    "segments": 8899,
+    "outcomes": {
+      "ok": 8860,
+      "retried": 4,
+      "flagged": 35,
+      "fallback_en": 0
+    },
+    "firstPassFlags": {
+      "empty": 0,
+      "length_ratio": 4,
+      "repetition": 1,
+      "untranslated": 9,
+      "digits": 26
+    },
+    "brandPrefixedNames": 1607
+  },
+  "catalog": {
+    "file": "catalog.v1.json",
+    "sha256": "a8af5a7ad78016ebb31e50d6610d9041b9d319fdf8be062e34f1ce97aac50247"
+  }
+}
