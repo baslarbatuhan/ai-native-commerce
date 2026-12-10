@@ -1,9 +1,11 @@
 """The translator seam between the pipeline and MT.
 
-``build --translator fake`` uses ``FakeTranslator`` so the whole pipeline runs (and is tested)
-without a model. The real OPUS-MT/CTranslate2 translator (with cache, QA and retry) is added in 1.2
-T4 under ``anc_data.mt`` and implements the same protocol. Fake output must never be committed as
-the seed (``cli`` refuses to write it to ``data/seed``).
+``Translator`` is a plain translator: one output string per segment. ``build --translator fake``
+uses ``FakeTranslator`` so the whole pipeline runs (and is tested) without a model; it is wrapped
+in ``mt.translate.RawEngine`` / ``mt.translate.fake_translator`` so fake output goes through the
+same QA, retry and fallback path as the real OPUS-MT/CTranslate2 engine (``mt.ct2_adapter``),
+which implements ``mt.translate.Engine`` instead. Fake output must never be committed as the seed
+(``cli`` refuses to write it to ``data/seed`` and ``data/eval/mt``).
 """
 
 from __future__ import annotations

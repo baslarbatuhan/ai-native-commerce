@@ -12,6 +12,8 @@ from typing import Any
 
 from abo_fixtures import make_record, tagged, write_images_csv, write_listings
 
+REAL_CONFIG_DIR = Path(__file__).resolve().parents[1] / "config"
+
 CATEGORIES_YAML = """\
 selection:
   version: anc-select-v1
@@ -177,4 +179,6 @@ def make_workspace(root: Path) -> Workspace:
     )
     (config_dir / "categories.yaml").write_bytes(CATEGORIES_YAML.encode("utf-8"))
     (config_dir / "glossary.tr.yaml").write_bytes(GLOSSARY_YAML.encode("utf-8"))
+    # The real MT settings (QA thresholds, decoding): the fake translator runs through the same QA.
+    (config_dir / "mt.yaml").write_bytes((REAL_CONFIG_DIR / "mt.yaml").read_bytes())
     return Workspace(config_dir, cache_dir)

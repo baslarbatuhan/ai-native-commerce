@@ -71,3 +71,26 @@ inconsistent**, so it is a noisy reference. The eval must be $0, CPU-only, repro
 
 The owner's spot-check finds systematic errors the metrics missed, or Phase 5 introduces LLM post-editing (then
 compare MT vs MT+post-edit on the same sample).
+
+## Amendment (2026-12-10): the smoke floor is checked on bullets; names are report-only
+
+Decided by the owner after the first full run (1.2 T4). The decision text above is kept as it was accepted.
+
+**Measured** (500 name pairs, 1,500 bullet pairs, chrF with 1,000-sample bootstrap 95% CIs, `data/eval/mt/`):
+
+| Unit | MT chrF | Identity baseline chrF | Difference |
+|---|---:|---:|---:|
+| Names | 40.18 (38.77–41.63) | 29.48 | +10.70 |
+| Bullets | 54.52 (53.31–55.79) | 17.09 | +37.43 |
+
+**Why names cannot gate:** ABO's native `tr_TR` names are often not translations of the English name of the
+same item (a different variant, a much shorter or longer title, an "Amazon Markası –" prefix), and product names
+are heavy with brands and model codes that both sides share, which inflates the identity baseline. Cleaner
+references do not close the gap: without the "Amazon Marka" references and with a TR/EN length ratio of
+0.67–1.5, MT still beats the identity baseline by only +11.8 on names. The MT output itself reads as a plausible
+literal translation in the 30 side-by-side examples. Bullets are much closer to parallel text and separate a
+working pipeline from a broken one clearly.
+
+**New rule:** the smoke floor (MT chrF ≥ identity baseline + 15) is checked on **bullets**. Names stay in the
+report with their scores and CIs but are **report-only** and never gate. The minimum of 100 name pairs (below
+it: "insufficient pairs", non-zero exit, owner decides) is unchanged.
