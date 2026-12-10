@@ -156,22 +156,39 @@
   "translation": {
     "segments": 8899,
     "outcomes": {
-      "ok": 8860,
-      "retried": 4,
-      "flagged": 35,
-      "fallback_en": 0
+      "ok": 8869,
+      "retried": 3,
+      "flagged": 11,
+      "fallback_en": 16
     },
     "firstPassFlags": {
       "empty": 0,
       "length_ratio": 4,
       "repetition": 1,
       "untranslated": 9,
-      "digits": 26
+      "digits": 17
     },
-    "brandPrefixedNames": 1607
+    "postCache": {
+      "by_to_x": 74,
+      "percent_spacing": 280,
+      "inch_marks": 455,
+      "digits_fallback": 16,
+      "unk_mismatch": 0
+    },
+    "brandPrefixedNames": 1611,
+    "brandPrefixedNamesStrictMatch": 1607,
+    "knownLimits": {
+      "byChains": 0,
+      "digitMismatch": 0,
+      "inchMarks": 0,
+      "percentSpacing": 0,
+      "unkMismatch": 0,
+      "brandLostInNames": 1,
+      "brandLostInHighlights": 18
+    }
   },
   "catalog": {
     "file": "catalog.v1.json",
-    "sha256": "a8af5a7ad78016ebb31e50d6610d9041b9d319fdf8be062e34f1ce97aac50247"
+    "sha256": "1716b9c0f66596c650dcd9011e4135136d64afe1ebdcbb94326eb2e1740a59aa"
   }
 }

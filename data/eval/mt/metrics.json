@@ -65,24 +65,24 @@
       "role": "reportOnly",
       "mt": {
         "bleu": {
-          "score": "13.35",
-          "mean": "13.38",
-          "ciLow": "11.70",
-          "ciHigh": "15.05",
+          "score": "13.45",
+          "mean": "13.46",
+          "ciLow": "11.79",
+          "ciHigh": "15.13",
           "signature": "nrefs:1|bs:1000|seed:12345|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0"
         },
         "chrf": {
-          "score": "40.18",
-          "mean": "40.20",
-          "ciLow": "38.77",
-          "ciHigh": "41.63",
+          "score": "40.81",
+          "mean": "40.82",
+          "ciLow": "39.46",
+          "ciHigh": "42.17",
           "signature": "nrefs:1|bs:1000|seed:12345|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
         },
         "chrfpp": {
-          "score": "36.30",
-          "mean": "36.32",
-          "ciLow": "34.88",
-          "ciHigh": "37.76",
+          "score": "36.87",
+          "mean": "36.89",
+          "ciLow": "35.49",
+          "ciHigh": "38.28",
           "signature": "nrefs:1|bs:1000|seed:12345|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
         }
       },
@@ -235,24 +235,24 @@
       "role": "smokeFloor",
       "mt": {
         "bleu": {
-          "score": "30.63",
-          "mean": "30.67",
-          "ciLow": "29.07",
-          "ciHigh": "32.26",
+          "score": "30.51",
+          "mean": "30.54",
+          "ciLow": "28.95",
+          "ciHigh": "32.13",
           "signature": "nrefs:1|bs:1000|seed:12345|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0"
         },
         "chrf": {
-          "score": "54.52",
-          "mean": "54.55",
-          "ciLow": "53.31",
-          "ciHigh": "55.79",
+          "score": "54.37",
+          "mean": "54.40",
+          "ciLow": "53.13",
+          "ciHigh": "55.67",
           "signature": "nrefs:1|bs:1000|seed:12345|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
         },
         "chrfpp": {
-          "score": "52.05",
-          "mean": "52.08",
-          "ciLow": "50.82",
-          "ciHigh": "53.34",
+          "score": "51.94",
+          "mean": "51.97",
+          "ciLow": "50.71",
+          "ciHigh": "53.23",
           "signature": "nrefs:1|bs:1000|seed:12345|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0"
         }
       },
@@ -442,36 +442,55 @@
     "reportOnly": [
       "names"
     ],
-    "mt": "54.52",
+    "mt": "54.37",
     "identity": "17.09",
-    "difference": "37.43",
+    "difference": "37.28",
     "passed": true
   },
   "qa": {
     "seed": {
       "segments": 8899,
       "outcomes": {
-        "ok": 8860,
-        "retried": 4,
-        "flagged": 35,
-        "fallback_en": 0
+        "ok": 8869,
+        "retried": 3,
+        "flagged": 11,
+        "fallback_en": 16
       },
       "firstPassFlags": {
         "empty": 0,
         "length_ratio": 4,
         "repetition": 1,
         "untranslated": 9,
-        "digits": 26
+        "digits": 17
       },
-      "brandPrefixedNames": 1607
+      "postCache": {
+        "by_to_x": 74,
+        "percent_spacing": 280,
+        "inch_marks": 455,
+        "digits_fallback": 16,
+        "unk_mismatch": 0
+      },
+      "brandPrefixedNames": 1611,
+      "brandPrefixedNamesStrictMatch": 1607,
+      "knownLimits": {
+        "byChains": 0,
+        "digitMismatch": 0,
+        "inchMarks": 0,
+        "percentSpacing": 0,
+        "unkMismatch": 0,
+        "brandLostInNames": 1,
+        "brandLostInHighlights": 18
+      }
     },
     "sampleOutcomes": {
-      "flagged": 8,
+      "fallback_en": 4,
+      "flagged": 4,
       "ok": 1656
     },
     "brandPreservation": {
-      "namesWithBrand": 12,
-      "brandKept": 12
+      "namesWithBrand": 460,
+      "brandPrefixed": 450,
+      "brandKept": 454
     }
   }
 }

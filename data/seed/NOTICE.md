@@ -36,8 +36,9 @@ their owners.
   - `beauty-personal-care/skin-care`: whitening, lightening, fairness;
   - `sports-outdoors/sports-gear`: amazon gear, t-shirt, tee shirt, polo, hat.
 - **All text:** HTML entities decoded; control and format characters (zero-width, soft hyphen, bidi controls,
-  BOM) removed; NFC; whitespace collapsed; leading bullet markers stripped; values containing URLs dropped;
-  case never changed.
+  BOM) removed; NFC; a superscript zero used as a degree sign becomes the degree sign (`60⁰C` → `60°C`,
+  also `⁰F`); whitespace collapsed; leading bullet markers stripped; values containing URLs dropped; case
+  never changed.
 - **`Amazon Brand` phrase** (names, brands, bullets and descriptions): every standalone `Amazon Brand` phrase,
   also `An Amazon Brand`, `Amazon Brand's`, `[Amazon Brand]` and `(Amazon Brand)`, is removed with its adjacent
   separator (`-`, `–`, `—`, `:`, `|`), e.g. `An Amazon Brand - Movian Ribe …` → `Movian Ribe …`. A bullet or
@@ -58,9 +59,12 @@ their owners.
   derived from the original size.
 - **Translated:** all Turkish (`tr`) product text was machine translated from the English text by the local
   OPUS-MT model `opus-mt-tc-big-en-tr` (Helsinki-NLP / Tatoeba Translation Challenge, CC BY 4.0), run with
-  CTranslate2 (int8). A leading brand is kept verbatim. Segments that came back empty twice keep their
-  English text (counted in `manifest.json`, `translation.outcomes.fallback_en`). The Turkish text has not been
-  post-edited by a human.
+  CTranslate2 (int8). A leading brand is kept verbatim; `<n> by <n>` is given to the model as `<n> x <n>`.
+  The Turkish output gets deterministic spacing fixes (`% 100` → `%100`, inch marks reattached to their
+  number). Segments that came back empty twice, or whose numbers were still wrong after a retry, keep their
+  English text (counted in `manifest.json`, `translation.outcomes.fallback_en`). Brands inside bullets may be
+  translated (a known limit, counted in `translation.knownLimits`). The Turkish text has not been post-edited
+  by a human.
 - **Generated:** prices (TRY) and stock quantities are synthetic, derived deterministically from each SKU;
   they are not ABO data and not real prices. All products have the status `ACTIVE`. Turkish colour names and
   category names are hand-written.

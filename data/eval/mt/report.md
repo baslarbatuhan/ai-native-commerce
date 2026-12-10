@@ -12,7 +12,7 @@ relative signal (MT vs the identity baseline), not an absolute quality claim.
 
 ## Status
 
-Smoke floor (chrF on bullets: MT ≥ identity + 15.00): **passed** (MT 54.52, identity 17.09, difference 37.43).
+Smoke floor (chrF on bullets: MT ≥ identity + 15.00): **passed** (MT 54.37, identity 17.09, difference 37.28).
 
 Names are **report-only** (ADR-0011 amendment, 2026-12-10): ABO's native tr_TR
 names are often not translations of the English name and are brand/model-code heavy,
@@ -44,25 +44,27 @@ Sample: the best-ranked pairs by `sha256("anc-mt-eval-v1:" + item_id)` (bullets:
 
 ### Names (500 pairs, report-only)
 
-| System | Metric | Score | 95% CI (bootstrap) |
+| System | Metric | Score | 95% CI (bootstrap mean ± half-width) |
 |---|---|---:|---|
-| MT (opus-mt-tc-big-en-tr, int8) | BLEU | 13.35 | 11.70–15.05 |
-| MT (opus-mt-tc-big-en-tr, int8) | chrF | 40.18 | 38.77–41.63 |
-| MT (opus-mt-tc-big-en-tr, int8) | chrF++ | 36.30 | 34.88–37.76 |
+| MT (opus-mt-tc-big-en-tr, int8) | BLEU | 13.45 | 11.79–15.13 |
+| MT (opus-mt-tc-big-en-tr, int8) | chrF | 40.81 | 39.46–42.17 |
+| MT (opus-mt-tc-big-en-tr, int8) | chrF++ | 36.87 | 35.49–38.28 |
 | identity baseline | BLEU | 11.10 | 9.68–12.55 |
 | identity baseline | chrF | 29.48 | 28.14–30.87 |
 | identity baseline | chrF++ | 27.40 | 26.15–28.71 |
 
 ### Bullets (1500 pairs, smoke floor)
 
-| System | Metric | Score | 95% CI (bootstrap) |
+| System | Metric | Score | 95% CI (bootstrap mean ± half-width) |
 |---|---|---:|---|
-| MT (opus-mt-tc-big-en-tr, int8) | BLEU | 30.63 | 29.07–32.26 |
-| MT (opus-mt-tc-big-en-tr, int8) | chrF | 54.52 | 53.31–55.79 |
-| MT (opus-mt-tc-big-en-tr, int8) | chrF++ | 52.05 | 50.82–53.34 |
+| MT (opus-mt-tc-big-en-tr, int8) | BLEU | 30.51 | 28.95–32.13 |
+| MT (opus-mt-tc-big-en-tr, int8) | chrF | 54.37 | 53.13–55.67 |
+| MT (opus-mt-tc-big-en-tr, int8) | chrF++ | 51.94 | 50.71–53.23 |
 | identity baseline | BLEU | 7.04 | 5.88–8.22 |
 | identity baseline | chrF | 17.09 | 16.40–17.82 |
 | identity baseline | chrF++ | 16.15 | 15.40–16.92 |
+
+The 95% CI is sacrebleu's bootstrap estimate (1,000 resamples, default seed): the bootstrap mean ± half the width of its 2.5–97.5 percentile range, symmetric and centred on the bootstrap mean, not on the corpus score.
 
 Context: the model card reports BLEU 31.40 / chrF 62.80 on FLORES-101 devtest (eng-tur, clean news-style text, fp32), not comparable with the noisy product-text reference above.
 
@@ -354,22 +356,38 @@ Bullets:
 | Counter | Count |
 |---|---:|
 | seed: unique segments | 8899 |
-| seed: outcome ok | 8860 |
-| seed: outcome retried | 4 |
-| seed: outcome flagged | 35 |
-| seed: outcome fallback_en | 0 |
+| seed: outcome ok | 8869 |
+| seed: outcome retried | 3 |
+| seed: outcome flagged | 11 |
+| seed: outcome fallback_en | 16 |
 | seed: first-pass flag empty | 0 |
 | seed: first-pass flag length_ratio | 4 |
 | seed: first-pass flag repetition | 1 |
 | seed: first-pass flag untranslated | 9 |
-| seed: first-pass flag digits | 26 |
-| seed: names with a detached brand prefix | 1607 |
-| eval sample: outcome flagged | 8 |
+| seed: first-pass flag digits | 17 |
+| seed: names with a detached brand prefix | 1611 |
+| eval sample: outcome fallback_en | 4 |
+| eval sample: outcome flagged | 4 |
 | eval sample: outcome ok | 1656 |
-| eval sample: names containing their brand | 12 |
-| ... whose MT output keeps the brand verbatim | 12 |
+| eval sample: names containing their brand | 460 |
+| ... starting with it (brand prefix detached) | 450 |
+| ... whose MT output keeps the brand | 454 |
 
-Outcomes: `ok` (no QA flag), `retried` (flagged, clean after one retry), `flagged` (flags left after the retry), `fallback_en` (empty twice: English kept).
+Outcomes: `ok` (no QA flag), `retried` (flagged, clean after one retry), `flagged` (flags left after the retry, or a lost out-of-vocabulary symbol), `fallback_en` (empty twice, or digits still wrong after the retry: English kept).
+
+## Known limits
+
+Artefact classes in the seed's Turkish text (unique segments unless stated), the deterministic post-cache rule that handles each, and what is left after it. Products without a brand value cannot have their brand prefix kept.
+
+| Artefact | Handled | Left |
+|---|---|---|
+| wrong numbers after the retry (digit runs differ) | 16 moved to `fallback_en` | 0 |
+| `<n> by <n>` dimensions (the model dropped `by`) | 74 translated as `<n> x <n>` | 0 |
+| `%` after the number or detached (`% 100`) | 280 respaced to `%100` | 0 |
+| inch mark detached from its number (`82 "W`) | 455 reattached | 0 |
+| out-of-vocabulary symbol lost (`unk_mismatch`) | counted as `flagged` | 0 |
+| brand prefix translated (`find.` -> `Bul`) | names with a kept brand prefix: 1607 -> 1611 (relaxed brand match) | 1 (names) |
+| brand inside a bullet translated (`Mama Bear` -> `Anne Ayı`) | not corrected (known limit) | 18 (bullets) |
 
 ## 30 side-by-side examples (names)
 
@@ -378,32 +396,32 @@ The 30 best-ranked name pairs of the sample (same hash rank; never a random pick
 | # | Type | English | MT | Native tr_TR |
 |---:|---|---|---|---|
 | 1 | CHAIR | Movian City Club Module Corner Armchair | Movian Şehir Kulübü Modülü Köşe Koltuk | Amazon Marka - Movian City Club Module |
-| 2 | SHOES | RED WAGON Girls' Ballet Flats with Bow Detail Red (Berry NSCCF17Z3-0007-01A), 34.5 UK (2 UK) | Kırmızı WAGON Kız Balesi Yayı Detaylı Düzler Kırmızı (Berry NSCCF17Z3-0007-01A), 34.5 İngiltere (2 İngiltere) | RED WAGON Kız Çocuk Balerin Askısı, Kurdeleli Detaylı, 34.5 EU |
+| 2 | SHOES | RED WAGON Girls' Ballet Flats with Bow Detail Red (Berry NSCCF17Z3-0007-01A), 34.5 UK (2 UK) | RED WAGON Bow Detaylı Kız Balesi Daireleri Kırmızı (Berry NSCCF17Z3-0007-01A), 34.5 UK (2 UK) | RED WAGON Kız Çocuk Balerin Askısı, Kurdeleli Detaylı, 34.5 EU |
 | 3 | HOME | AmazonBasics Premium Fabric Garment Covers (Pack of 5) - Grey Heather | AmazonBasics Premium Kumaş Konfeksiyon Kapakları (Pack of 5) - Gri Heather | AmazonBasics – Premium kumaş elbise kılıfı, 5 adet, gri kaplama |
-| 4 | BOOT | Find Myro Mens Classic Boots | Myro Mens Klasik Botları Bul | bulacaksınız. Myro Erkek Klasik Çizme |
-| 5 | HOME_BED_AND_BATH | Pinzon by Amazon Everyday Cotton Flat Sheet, Double - Ivory | Pinzon by Amazon Everyday Cotton Flat Sheet, Çifte Fildişi | Pinzon Ultrasoft 180TC düz çarşaf, Blue |
-| 6 | FINENECKLACEBRACELETANKLET | Amazon Collection Women's - 0.925 Rhodium-Plated Silver | Amazon Koleksiyonu Kadınlar - 0.925 Rhodium-Plated Silver | Amazon Collection Kadın - 0,925 Rodyum Kaplama, Gümüş |
+| 4 | BOOT | Find Myro Mens Classic Boots | Find Myro Mens Klasik Botlar | bulacaksınız. Myro Erkek Klasik Çizme |
+| 5 | HOME_BED_AND_BATH | Pinzon by Amazon Everyday Cotton Flat Sheet, Double - Ivory | Pinzon Amazon Everyday Cotton Flat Sheet tarafından, Çift - Fildişi | Pinzon Ultrasoft 180TC düz çarşaf, Blue |
+| 6 | FINENECKLACEBRACELETANKLET | Amazon Collection Women's - 0.925 Rhodium-Plated Silver | Amazon Collection Kadınlar - 0.925 Rhodium-Plated Silver | Amazon Collection Kadın - 0,925 Rodyum Kaplama, Gümüş |
 | 7 | FLAT_SHEET | AmazonBasics Microfiber Heather Flat Sheet, 240 x 320 + 10 cm, Denim Wash | AmazonBasics Mikrofiber Heather Düz Levha, 240 x 320 + 10 cm, Denim Yıkama | AmazonBasics yatak çarşafı, mikrofiber, benekli kumaş, 240 x 320 + 10 cm - Denim Wash |
 | 8 | SPORTING_GOODS | Amazon Gear Unisex Adults' Baseball T-Shirt in Vintage Style Heather / Smoky Grey, Small | Amazon Gear Unisex Yetişkin Beyzbol T-Shirt Vintage Stil Heather / Dumanlı Gri, Küçük | Amazon Gear Unisex Vintage beyzbol t-shirt, Langaermlig |
 | 9 | TOWEL_HOLDER | AmazonBasics Modern Towel Rail, Chrome, AB-BR803-PC | AmazonBasics Modern Havlu Rayı, Krom, AB-BR803-PC | AmazonBasics - Modern havlu askısı, krom |
-| 10 | HOME | UMI Essentials Set of 2 Curtains with Ruffle Tape, 245x140 | UMI Essentials Ruffle Bantlı 2 Perde Seti, 245x140 | UMI. Essentials halkalı karartma perdesi |
+| 10 | HOME | UMI Essentials Set of 2 Curtains with Ruffle Tape, 245x140 | UMI Ruffle Tape ile 2 Perde Seti, 245x140 | UMI. Essentials halkalı karartma perdesi |
 | 11 | FURNITURE_COVER | Classic Accessories 78952 Veranda Water-Resistant 66 Inch Patio Chaise Lounge Cover,Pbbl Earth Bark,ONE SIZE | Classic Accessories 78952 Veranda Suya Dayanıklı 66 inç Patio Chaise Lounge Kapağı, Pbbl Toprak Bark, TEK BOYUT | Classic Accessories Bahçe Şezlongları için Veranda Örtüsü |
 | 12 | HOME_LIGHTING_AND_LAMPS | AmazonBasics 4.7W to 50W LED GU10 | AmazonBasics 4.7W ila 50W LED GU10 | AmazonBasics LED GU10 |
-| 13 | SHELF | UMI Essentials Set of 3 Wooden Wall Shelves Hanging Shelves Floating Shelves for Living Room Bedroom Office Kitchen or Hallway | UMI Essentials Seti 3 Ahşap Duvar Rafları Asılı Raflar Oturma Odası Yatak Odası Ofis Mutfak veya Koridor için Yüzen Raflar | Umi. Essentials 3'lü duvar rafı seti, asma raf, oturma odası, ofis, yatak odası, koridor, mutfak için, uzunluk 27/33/40 cm |
+| 13 | SHELF | UMI Essentials Set of 3 Wooden Wall Shelves Hanging Shelves Floating Shelves for Living Room Bedroom Office Kitchen or Hallway | UMI 3 Ahşap Duvar Rafları Asılı Raflar Oturma Odası Yatak Odası Ofis Mutfak veya Koridor için Yüzen Raflar | Umi. Essentials 3'lü duvar rafı seti, asma raf, oturma odası, ofis, yatak odası, koridor, mutfak için, uzunluk 27/33/40 cm |
 | 14 | BABY_PRODUCT | Mattel Fisher-Price 3-in-1 Dream Bear Cot Mobile Mobile with batteries | Mattel Fisher-Price 3-in-1 Dream Bear Cot Mobil Pilli Mobil | Mattel Fisher-Price 3'ü 1 arada mobil beşik |
-| 15 | SOFA | Alkove Modular Sofa | Alkove Modüler Kanepe | Amazon Markası - Alkolve Elvas - Modüler Koltuk, Şezlong Modülü, Depolama Alanlı ve Ekstra Yastıklı, 145 x 100 cm, Lacivert |
+| 15 | SOFA | Alkove Modular Sofa | Alkove Modüler Koltuk | Amazon Markası - Alkolve Elvas - Modüler Koltuk, Şezlong Modülü, Depolama Alanlı ve Ekstra Yastıklı, 145 x 100 cm, Lacivert |
 | 16 | SOFA | Movian Ticino 2.5 Seater Sofa - 88 x 173 x 88 cm (L x W x H) - Grey | Movian Ticino 2.5 Kişilik Koltuk - 88 x 173 x 88 cm (L x G x Y) - Gri | Movian Ticino, 2,5 kişilik koltuk, 88 x 173 x 88 cm (U x G x Y), gri |
 | 17 | HARDWARE_HANDLE | AmazonBasics - AB3700-OR-10 8.5cm Long (3-inch Hole Centre) Bronze Oil Cut Handle | AmazonBasics - AB3700-OR-10 8.5cm Uzun (3 inç Delik Merkezi) Bronz Yağ Kesme Kolu | AmazonBasics AB3700-OR-10 mobilya kulpları, 8,5 cm uzunluğunda (delik merkezi 7,62 cm), bronz renkli yağlı cila |
-| 18 | SHOES | Find Women's Leather Slippers With Rivets - red - 39 eu | Perçinli Kadın Deri Terliklerini Bul - kırmızı - 39 eu | Find Bayan Deri-ayakkabısı ile perçin - Kırmızı - 39 eu |
+| 18 | SHOES | Find Women's Leather Slippers With Rivets - red - 39 eu | Find Perçinli Kadın Deri Terlik - kırmızı - 39 eu | Find Bayan Deri-ayakkabısı ile perçin - Kırmızı - 39 eu |
 | 19 | FLAT_SCREEN_DISPLAY_MOUNT | AmazonBasics performance range, triple arms, full motion TV wall mount. Black | AmazonBasics performans aralığı, üçlü kollar, tam hareket TV duvar montajı. Siyah | AmazonBasics Essentials değişken ve eğilebilir düz TV duvar askısı, 127 – 215,8 cm (50 – 85 inç) TV cihazları için |
 | 20 | HOME | Umi.Essentials Blackout Curtains Eyelet Curtains Foam Coated, White, 240x140 | Umi.Essentials Karartma Perdeleri Kuşgözü Perdeleri Köpük Kaplı, Beyaz, 240x140 | Umi.Essentials karartma perdesi, halkalı perde, köpük kaplama, Beyaz, 240x140 |
 | 21 | VACUUM_CLEANER | AmazonBasics - Upright Vacuum Cleaner with Bag, 1,5 L | AmazonBasics - Torbalı Dik Elektrikli Süpürge, 1,5 L | AmazonBasics Torbalı Süpürge, 1,5 litre, güçlü motor |
 | 22 | BOOT | Finding 118AL1841 Women's Slouch Boots | 118AL1841 Kadın Slouch Botlarını Bulmak | Amazon markası: find. 118AL1841 Bayan, Slouch Çizme |
 | 23 | KITCHEN | AmazonBasics 4-Sided Stainless Steel Box Grater with Storage Container | AmazonBasics 4-Sided Paslanmaz Çelik Kutu Grater Depolama Konteynerli | AmazonBasics 4 Taraflı Paslanmaz Çelik Kutulu Rende Saklama Kabı |
-| 24 | SHOES | find. Alvin Micro Suede Men's Brogues | Bul. Alvin Mikro Süet Erkek Brogues | Amazon markası: find. Erkek Brogues |
+| 24 | SHOES | find. Alvin Micro Suede Men's Brogues | find. Alvin Micro Süet Erkek Brogues | Amazon markası: find. Erkek Brogues |
 | 25 | SHOES | REDWAGON Girls Graffiti Shoes, 38 EU | REDWAGON Kızlar Graffiti Ayakkabı, 38 AB | Amazon marka: REDWAGON Graffiti tasarımlı kız ayakkabısı, 38 EU |
 | 26 | PLUMBING_FIXTURE | AmazonBasics 3-Function Shower Head - Polished Chrome | AmazonBasics 3 İşlevli Duş Başlığı - Cilalı Krom | AmazonBasics 3 fonksiyonlu duş başlığı - cilalı krom |
-| 27 | FURNITURE_COVER | Umi.Essentials Dot Chair Covers 2 Pack 4 Pack 6 Pack | Umi.Essentials Nokta Sandalye Kapakları 2 Paket 4 Paket 6 Paket | Umi.Essentials Dot sandalye kılıfı, 2 adet, 4 adet, 6 adet, 6 adet |
+| 27 | FURNITURE_COVER | Umi.Essentials Dot Chair Covers 2 Pack 4 Pack 6 Pack | Umi.Essentials Dot Sandalye Kapakları 2 Paket 4 Paket 6 Paket | Umi.Essentials Dot sandalye kılıfı, 2 adet, 4 adet, 6 adet, 6 adet |
 | 28 | STORAGE_HOOK | AmazonBasics 1 Hook | AmazonBasics 1 Kanca | AmazonBasics kapı kancası, 1 kanca |
 | 29 | CHAIR | Movian Galga - Footstool, 53 x 53 x 42 cm (L x W x H) | Movian Galga - Footstool, 53 x 53 x 42 cm (L x G x Y) | Bir Amazon markası - Movian Galga - dinlenme koltuğu, 90 x 105 x 98 cm (U x G x Y), mavi |
 | 30 | ABIS_DRUGSTORE | AmazonBasics 100ml Ultrasonic Aromatherapy Essential Oil Aroma Diffuser EP60121EU-G1-1 100ml | AmazonBasics 100ml Ultrasonik Aromaterapi Uçucu Yağ Aroma Difüzör EP60121EU-G1-1 100ml | AmazonBasics – ultrasonik aroma terapi püskürtücü, uçucu yağ için, 100 ml, Beyaz, 100ml |
