@@ -13,7 +13,7 @@ the package (and every test) works without the ``mt`` dependency group or the mo
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from importlib import metadata
 from pathlib import Path
 from typing import Any, Protocol
@@ -156,6 +156,28 @@ class Ct2Engine:
                     detokenize(pieces, unknowns[i]), len(tokens[i]), len(pieces)
                 )
         return [outputs[i] for i in range(len(segments))]
+
+
+def unknown_pieces(tokenizer: Tokenizer) -> Callable[[str], list[str]]:
+    """MT input -> its out-of-vocabulary pieces, exactly as ``Ct2Engine`` computes them (for the
+    post-cache ``unk_mismatch`` check; needs only the tokenizer, never the model)."""
+
+    def pieces(text: str) -> list[str]:
+        return [p for p in tokenizer.encode(normalize_source(text)) if tokenizer.is_unknown(p)]
+
+    return pieces
+
+
+def load_unknown_pieces(spm_dir: Path) -> Callable[[str], list[str]]:
+    """``unknown_pieces`` over the model's ``source.spm``, loaded on first use."""
+    loaded: list[Tokenizer] = []
+
+    def pieces(text: str) -> list[str]:
+        if not loaded:
+            loaded.append(SentencePieceTokenizer(spm_dir / SOURCE_SPM))
+        return unknown_pieces(loaded[0])(text)
+
+    return pieces
 
 
 def load_engine(

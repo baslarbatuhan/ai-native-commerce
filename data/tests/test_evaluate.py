@@ -103,6 +103,26 @@ def test_pairing_supports_both_shapes_and_counts_every_drop() -> None:
     assert len(pairs.names) == 3 + 1 + 1 + 1
 
 
+def test_pair_brand_falls_back_to_the_english_record_or_any_language() -> None:
+    # Same-record pair without an English brand, but the item's English record has one.
+    tr_record = pair_record(1, domain="amazon.com.tr")
+    tr_record["brand"] = tagged("tr_TR", "Brand1")
+    tr_record["item_name"] = [*tagged("en_US", "Brand1 Classic Metal Table, Model 1"),
+                              *tagged("tr_TR", "Brand1 Klasik Metal Masa, Model 1")]  # fmt: skip
+    del tr_record["brand"]
+    english = make_record("B0EVAL0001", name="Brand1 Classic Metal Table", brand="Brand1")
+    # Same-record pair whose only brand value is in another language.
+    other = pair_record(2)
+    other["brand"] = tagged("de_DE", "Brand2")
+    # No brand anywhere.
+    none = pair_record(3)
+    del none["brand"]
+    pairs = {p.item_id: p for p in evaluate.collect_pairs([tr_record, english, other, none]).names}
+    assert pairs["B0EVAL0001"].brand == "Brand1"
+    assert pairs["B0EVAL0002"].brand == "Brand2"
+    assert pairs["B0EVAL0003"].brand is None
+
+
 def test_pair_count_matches_the_profile(tmp_path: Path) -> None:
     workspace = make_workspace(tmp_path / "ws")
     cfg = load_config(workspace.config_dir)
@@ -235,6 +255,7 @@ def test_names_keep_their_brand_prefix_in_the_eval_too() -> None:
     assert all(h.startswith("Brand") for h in result.names.hypotheses)
     assert evaluate.brand_preservation(result.names) == {
         "namesWithBrand": 120,
+        "brandPrefixed": 120,
         "brandKept": 120,
     }
 

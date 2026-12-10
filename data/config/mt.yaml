@@ -1,6 +1,9 @@
 # Local EN->TR machine translation (ADR-0009): OPUS-MT opus-mt-tc-big-en-tr on CTranslate2.
-# Everything here except `runtime` is part of the model fingerprint that keys the translation cache
-# ($ANC_DATA_CACHE/mt/tm.sqlite3), so changing it re-translates everything on the next build.
+# Everything here except `runtime.intra_threads` and `runtime.chunk_size` is part of the model
+# fingerprint that keys the translation cache ($ANC_DATA_CACHE/mt/tm.sqlite3), so changing it
+# re-translates everything on the next build. A cold build's int8 output can differ slightly with
+# the batch composition, which depends on what is already cached; a warm rebuild (all cache hits)
+# reproduces the seed exactly.
 runtime:
   compute_type: int8
   # 0 = CTranslate2's default (its docs: 4 OpenMP threads). Machine-specific: override with

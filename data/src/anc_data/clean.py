@@ -50,6 +50,9 @@ _BY_AMAZON_BRAND = re.compile(r"^(?P<brand>.*\S)\s+by\s+Amazon(?:\.com)?$", re.I
 _SENTENCE_END = re.compile(r"[.!?][\"')\]]*(?=\s|$)")
 _TRAILING_JOINERS = " ,;:-–—/&"
 _NON_WORD = re.compile(r"\W+")
+# A superscript zero used as a degree sign ("60⁰C") is the degree sign; the MT model would read it
+# as a digit ("600C").
+_SUPERSCRIPT_DEGREE = re.compile(r"⁰([CF])(?![^\W\d_])")
 
 
 def _unescape(text: str) -> str:
@@ -69,7 +72,8 @@ def clean_text(value: str | None) -> str | None:
     Order: HTML entities decoded; control (``Cc``) and format (``Cf``: zero-width, soft hyphen,
     bidi controls, BOM) characters removed, whitespace controls becoming spaces; then NFC (after the
     removal, so a zero-width character between a letter and its combining mark cannot block
-    composition, and a second pass changes nothing); whitespace collapsed; bullet markers stripped.
+    composition, and a second pass changes nothing); a superscript-zero degree sign (``60⁰C``,
+    ``⁰F``) becomes ``°``; whitespace collapsed; bullet markers stripped.
     """
     if value is None:
         return None
@@ -85,6 +89,7 @@ def clean_text(value: str | None) -> str | None:
             continue
         chars.append(c)
     text = unicodedata.normalize("NFC", "".join(chars))
+    text = _SUPERSCRIPT_DEGREE.sub(r"°\1", text)
     text = " ".join(text.split())
     text = _BULLET_MARKERS.sub("", text).strip()
     if not text or _URL.search(text):

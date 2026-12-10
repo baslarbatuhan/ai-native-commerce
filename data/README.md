@@ -48,9 +48,13 @@ Run them through Task (`task data:profile`, `task data:validate`, …) or by han
 | `build --translator fake` | ~31 s, 2,000 products, 34 categories, 4.5 MB `catalog.v1.json` |
 | OPUS-MT zip (download once, deleted after conversion) | 872 MB (~52 s); `.npz` inside 939 MB |
 | Conversion to CTranslate2 int8 (`fetch`) | 18 s, peak RSS 1.26 GB; `ct2-int8/` 246 MB |
-| `build` with MT, cold cache (`intra_threads=0`, 20 logical CPUs) | 28.6 min, 8,899 unique segments, 148,760 target tokens (89 tok/s), peak RSS 0.8 GB, `catalog.v1.json` 4.6 MB |
-| `eval`, cold cache | 6.5 min (1,519 segments translated) |
-| warm `task --yes data:build` (all cache hits, no model load) | ~2 min, byte-identical outputs |
+| `build` with MT, cold cache (`intra_threads=0`, 20 logical CPUs) | 447.7 s (7.5 min), 8,899 unique segments, 148,575 target tokens (345 tok/s), peak RSS 1,019 MiB, `catalog.v1.json` 4.6 MB |
+| `eval` right after it, on the same cache | 100.7 s, 1,544 of 1,664 segments translated (120 hits from the build), 338.5 tok/s, peak RSS 945 MiB |
+| warm `task --yes data:build` (all cache hits, no model load) | ~1 min, byte-identical outputs |
+
+The two MT rows are `eval/mt/run-stats.json`: one cold run of `build` then `eval` on one empty `--tm` cache
+(scratch outputs), on an otherwise idle machine. The first cold build of the seed took 28.6 min (89 tok/s)
+because other jobs shared the CPU; it is not a property of the pipeline.
 
 ## Machine translation (ADR-0009)
 
@@ -61,22 +65,54 @@ Run them through Task (`task data:profile`, `task data:validate`, …) or by han
   keeps `Rivet ` verbatim), bullets, description sentences (`segment.py`) and unique attribute values that
   the colour glossary does not cover. Each unique segment is translated once.
 - **Source and output handling:** the model's own `preprocess.sh` punctuation normalization is ported;
-  characters outside the model's vocabulary (`°`, `®`, the multiplication sign) are copied back in order
-  instead of SentencePiece's `⁇`; the output goes through the full `clean` (never a case change).
+  `<n> by <n>` becomes `<n> x <n>` in the MT input (the model dropped `by`: `35 by 35 by 35 cm` →
+  `3535 cm`; the English catalog text keeps `by`); characters outside the model's vocabulary (`°`, `®`,
+  the multiplication sign) are copied back in order instead of SentencePiece's `⁇`; the output goes
+  through the full `clean` (never a case change).
 - **QA and retry:** `empty` for every segment; for segments of ≥ 20 characters also a TR/EN length ratio
   outside [0.6, 2.0], a word 3-gram repeated 3 times (and more often than in the source), output equal to
   the input (≥ 3 words) and a different multiset of digit runs. A flagged segment is translated once more
-  with beam 5, repetition penalty 1.2 and no repeated 3-grams. Outcomes: `ok`, `retried` (the retry is
-  clean), `flagged` (flags left: the retry's output, or the first one if the retry was empty) and
-  `fallback_en` (empty twice: the English text). The manifest counts them.
-- **Cache:** `$ANC_DATA_CACHE/mt/tm.sqlite3`, keyed by the model fingerprint and the segment's SHA-256,
-  holding the post-retry result. A warm build loads no model and rewrites the seed byte for byte.
+  with beam 5, repetition penalty 1.2 and no repeated 3-grams. Stored outcomes: `ok`, `retried` (the
+  retry is clean), `flagged` (flags left: the retry's output, or the first one if the retry was empty) and
+  `fallback_en` (empty twice: the English text).
+- **After the cache** (on every read, so the cache never changes): Turkish percent spacing (`% 100` →
+  `%100`, `dayanıklı% 100` → `dayanıklı %100`); inch marks reattached when the source has `<digit>"`
+  (`82 "W` → `82"W`, `20 "x 30"` → `20" x 30"`); a `flagged` result whose digit runs still differ from
+  the source becomes `fallback_en` (a wrong number is worse than English); an output that lost an
+  out-of-vocabulary symbol counts as `flagged` (`unk_mismatch`). The manifest counts the final outcomes,
+  the corrections (`postCache`) and what is left (`knownLimits`).
+- **Cache:** `$ANC_DATA_CACHE/mt/tm.sqlite3`, keyed by the model fingerprint and the MT input's SHA-256,
+  holding the post-retry result. A warm build loads no model and rewrites the seed byte for byte. A cold
+  build's int8 output can differ slightly with the batch composition, which depends on what is cached.
 - **Run facts:** `eval/mt/run-stats.json` (wall time, tokens/s, peak memory, threads, CPU), rewritten only
   by a run with cache misses; never part of the determinism claim. To re-measure on a warm machine, run with
   an empty `--tm` cache file and a scratch `--out`/`--out-dir`.
 - **Evaluation (ADR-0011):** `eval/mt/report.md` + `metrics.json`. The smoke floor (MT chrF ≥ identity
   baseline + 15) is checked on bullets; names are report-only, because ABO's native Turkish names are often
   not translations of the English name (amendment of 2026-12-10).
+
+## Known limits of the Turkish text
+
+Measured on the committed seed's 2,000 products (15,377 EN/TR text pairs: names, bullets, descriptions,
+attribute values), before the post-cache rules (the first seed, 2026-12-10) and after them. The manifest
+(`translation.postCache`, `translation.knownLimits`) and `eval/mt/report.md` ("Known limits") carry the
+segment-level counts of every build.
+
+| Artefact class | Before | After | How |
+|---|---:|---:|---|
+| `%` spacing (`% 100`, `dayanıklı% 100`) | 570 | 0 | respaced to `%100` (280 segments) |
+| inch mark detached (`82 "W`, `Kolye, 18 "`) | 496 | 0 | reattached when the source has `<digit>"` (455 segments) |
+| digit runs differ (wrong numbers: `60⁰C` → `600C`, `0.10oz` → `10.10oz`, `3535 cm`) | 33 | 0 | 16 segments now keep their English text (`fallback_en`) |
+| `<n> by <n>` translated (the model dropped `by`) | 74 segments | 0 | translated as `<n> x <n>` |
+| `g/m²` → `g / m2` | 3 | 0 | caught by the digit rule (English kept) |
+| superscript-zero degree (`60⁰C`) in English | 10 | 0 | English clean rule |
+| lost out-of-vocabulary symbol (`unk_mismatch`) | not measured | 0 | counted as `flagged` |
+| names starting with a translated `find.` (`Bul`, `BUL-`) | 7 | 5 | relaxed brand match (1,607 → 1,611 names with a kept brand prefix); the 5 left have no brand value |
+| names that lost their brand (brand value present) | 4 | 1 | |
+| bullets that lost their brand (`Mama Bear` → `Anne Ayı`, `Stone & Beam` → `Taş ve Işın`) | 18 | 18 | **not corrected**: brands inside bullets are translated like any text |
+
+The Turkish is unedited MT: beyond these classes it contains literal or wrong word choices (the 30 examples in
+`eval/mt/report.md` show typical ones).
 
 ## Selection in short
 
@@ -103,7 +139,8 @@ Every rule below is narrow and tested; T4's `seed/NOTICE.md` lists them as modif
   containing `(Renewed)`, `(Refurbished)`, `(Certified Renewed)` or `(Certified Refurbished)`; listings
   hit by a name exclusion (table below).
 - **All text:** HTML entities decoded (`&amp;`, `&eacute;`, `&quot;`); control and format characters
-  (zero-width, soft hyphen, bidi controls, BOM) removed; NFC; whitespace collapsed; leading bullet markers
+  (zero-width, soft hyphen, bidi controls, BOM) removed; NFC; a superscript zero used as a degree sign
+  becomes the degree sign (`60⁰C` → `60°C`, also `⁰F`); whitespace collapsed; leading bullet markers
   stripped; values containing URLs dropped; case never changed.
 - **`Amazon Brand` phrase** (names, brands, bullets and descriptions): every standalone `Amazon Brand`
   phrase, also `An Amazon Brand`, `Amazon Brand's`, `[Amazon Brand]` and `(Amazon Brand)`, is removed with

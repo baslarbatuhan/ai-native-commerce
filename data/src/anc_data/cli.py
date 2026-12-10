@@ -154,6 +154,7 @@ def _translator(
         fingerprint=description["fingerprint"],
         description=description,
         cache=TranslationCache(tm if tm is not None else cache / TM_PATH),
+        unknown_pieces=ct2_adapter.load_unknown_pieces(paths.spm_dir),
         log=_log,
     )
 

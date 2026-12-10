@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from mt_stubs import StubEngine, never_called, settings, turkish
+from mt_stubs import SpaceTokenizer, StubEngine, never_called, settings, turkish
 from pipeline_fixtures import Workspace, make_workspace
 
 from anc_data import assemble, cli
@@ -80,6 +80,10 @@ def build(workspace: Workspace, out: Path, run_stats: Path) -> int:
 def workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Workspace:
     ws = mt_workspace(tmp_path / "ws")
     monkeypatch.setenv(cli.CACHE_ENV, str(ws.cache_dir))
+    # The post-cache unk_mismatch check tokenizes with source.spm; the stub workspace has none.
+    monkeypatch.setattr(
+        ct2_adapter, "load_unknown_pieces", lambda _d: ct2_adapter.unknown_pieces(SpaceTokenizer())
+    )
     return ws
 
 

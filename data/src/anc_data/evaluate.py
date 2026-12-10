@@ -14,7 +14,11 @@ untranslated reference: dropped and counted.
 
 **Metrics** (sacrebleu): BLEU (13a), chrF and chrF++ (``word_order=2``) per unit, each with a
 1,000-sample bootstrap 95% CI (sacrebleu's default fixed seed; ``SACREBLEU_SEED`` is never set),
-for the MT output and the identity baseline (the English copied as the "translation").
+for the MT output and the identity baseline (the English copied as the "translation"). The CI is
+sacrebleu's own: the bootstrap mean ± half the width of the 2.5–97.5 percentile range, so it is
+symmetric and centred on the bootstrap mean (not on the corpus score). sacrebleu exposes these two
+numbers only as the private ``Score._mean``/``Score._ci``, which is why ``sacrebleu`` is pinned
+exactly (2.6.0) and a version bump must re-check ``score()``.
 
 **Gate**: fewer than 100 name pairs -> "insufficient pairs" and a non-zero exit, without the
 floor. Otherwise the smoke floor: MT chrF on **bullets** must beat the identity baseline by >= 15
@@ -96,7 +100,8 @@ class _View:
     tr_name: str | None
     en_bullets: tuple[str, ...]
     tr_bullets: tuple[str, ...]
-    brand: str | None
+    brand: str | None  # the English brand value
+    any_brand: str | None  # the first brand value in any language
 
 
 @dataclass(frozen=True)
@@ -118,12 +123,37 @@ def _view(record: abo.Record) -> _View:
         en_bullets=tuple(abo.english_values(record, "bullet_point")),
         tr_bullets=tuple(abo.tr_values(record, "bullet_point")),
         brand=abo.english_value(record, "brand"),
+        any_brand=next(
+            (
+                v
+                for e in record.get("brand", [])
+                if isinstance(e, dict) and isinstance(v := e.get("value"), str) and v.strip()
+            ),
+            None,
+        )
+        if isinstance(record.get("brand"), list)
+        else None,
     )
+
+
+def _pair_brand(en_view: _View, tr_view: _View, item_brand: str | None) -> str | None:
+    """The pair's brand, so names exercise the brand-detach path: the English brand of the pair's
+    record, else the item's English brand from any of its records (smallest pair rank), else
+    the first brand value of either record in any language.
+    tr_TR records rarely carry an English brand value."""
+    candidates = (
+        en_view.brand,
+        item_brand,
+        tr_view.any_brand,
+        en_view.any_brand,
+    )
+    return next((b for c in candidates if (b := clean.clean_brand(c))), None)
 
 
 def collect_pairs(records: Iterable[abo.Record]) -> PairSet:
     """EN/TR name and bullet pairs (module docstring); independent of the input order."""
     english_best: dict[str, _Best] = {}
+    english_brand: dict[str, tuple[str, str]] = {}  # item -> (pair rank, English brand)
     tr_best: dict[str, _Best] = {}
     for record in records:
         item = abo.item_id(record) or ""
@@ -135,6 +165,9 @@ def collect_pairs(records: Iterable[abo.Record]) -> PairSet:
         if en_name is None and tr_name is None:
             continue
         rank = profile.pair_rank(record)
+        en_brand = clean.clean_brand(abo.english_value(record, "brand"))
+        if en_brand is not None and (item not in english_brand or rank < english_brand[item][0]):
+            english_brand[item] = (rank, en_brand)
         tag_rank = abo.english_rank(en_tag) if en_tag is not None else None
         view: _View | None = None
         if en_name is not None and tag_rank is not None:
@@ -160,7 +193,7 @@ def collect_pairs(records: Iterable[abo.Record]) -> PairSet:
             continue
         shape = SAME_RECORD if same else CROSS_RECORD
         product_type = tr_view.product_type or en_view.product_type or "(none)"
-        brand_value = clean.clean_brand(en_view.brand)
+        brand_value = _pair_brand(en_view, tr_view, english_brand.get(item, (None, None))[1])
         _add_name(result, item, en_view, tr_view, product_type, brand_value, shape)
         _add_bullets(result, item, en_view, tr_view, product_type, brand_value, shape)
     return result
@@ -374,15 +407,18 @@ def _mix(pairs: Sequence[Pair]) -> dict[str, int]:
 
 
 def brand_preservation(unit: UnitResult) -> dict[str, int]:
-    """Sample names whose English text contains the brand, and how many MT outputs keep it."""
-    with_brand = [
-        (p, h)
-        for p, h in zip(unit.pairs, unit.hypotheses, strict=True)
-        if p.brand and p.brand in p.en
-    ]
+    """Sample names whose English text contains the brand (case and the brand's trailing
+    punctuation ignored, like ``mt.brand``), how many of them start with it (the brand-detach
+    path), and how many MT outputs keep it."""
+    with_brand: list[tuple[str, Pair, str]] = []
+    for p, h in zip(unit.pairs, unit.hypotheses, strict=True):
+        core = (p.brand or "").rstrip(brand.BRAND_TRAILING).casefold()
+        if core and core in p.en.casefold():
+            with_brand.append((core, p, h))
     return {
         "namesWithBrand": len(with_brand),
-        "brandKept": sum(1 for p, h in with_brand if p.brand is not None and p.brand in h),
+        "brandPrefixed": sum(1 for _, p, _ in with_brand if brand.split_name(p.en, p.brand).prefix),
+        "brandKept": sum(1 for core, _, h in with_brand if core in h.casefold()),
     }
 
 
@@ -532,12 +568,16 @@ def render_report(result: EvalResult) -> str:
             role = "smoke floor" if title.casefold() == FLOOR_UNIT else "report-only"
             lines += [f"### {title} ({len(unit.pairs)} pairs, {role})", ""]
             lines += _table(
-                ["System", "Metric", "Score", "95% CI (bootstrap)"],
+                ["System", "Metric", "Score", "95% CI (bootstrap mean ± half-width)"],
                 _metric_rows(unit),
                 [False, False, True, False],
             )
             lines += [""]
         lines += [
+            "The 95% CI is sacrebleu's bootstrap estimate (1,000 resamples, default seed): the "
+            "bootstrap mean ± half the width of its 2.5–97.5 percentile range, symmetric and "
+            "centred on the bootstrap mean, not on the corpus score.",
+            "",
             "Context: the model card reports BLEU "
             f"{FLORES101['bleu']} / chrF {FLORES101['chrf']} on FLORES-101 devtest (eng-tur, clean "
             "news-style text, fp32), not comparable with the noisy product-text reference above.",
@@ -582,14 +622,17 @@ def render_report(result: EvalResult) -> str:
         kept = brand_preservation(result.names)
         qa_rows += [
             ["eval sample: names containing their brand", str(kept["namesWithBrand"])],
-            ["... whose MT output keeps the brand verbatim", str(kept["brandKept"])],
+            ["... starting with it (brand prefix detached)", str(kept["brandPrefixed"])],
+            ["... whose MT output keeps the brand", str(kept["brandKept"])],
         ]
         lines += _table(["Counter", "Count"], qa_rows, [False, True])
         lines += [
             "",
             "Outcomes: `ok` (no QA flag), `retried` (flagged, clean after one retry), `flagged` "
-            "(flags left after the retry), `fallback_en` (empty twice: English kept).",
+            "(flags left after the retry, or a lost out-of-vocabulary symbol), `fallback_en` "
+            "(empty twice, or digits still wrong after the retry: English kept).",
             "",
+            *_known_limits(result.seed_qa),
             f"## {EXAMPLES} side-by-side examples (names)",
             "",
             f"The {EXAMPLES} best-ranked name pairs of the sample (same hash rank; never a random "
@@ -615,6 +658,63 @@ def render_report(result: EvalResult) -> str:
     )
     lines += [""]
     return "\n".join(lines)
+
+
+def _known_limits(seed: Mapping[str, Any] | None) -> list[str]:
+    """The seed's artefact classes: what the post-cache rules corrected and what is left."""
+    if seed is None:
+        return []
+    post = dict(seed.get("postCache", {}))
+    left = dict(seed.get("knownLimits", {}))
+    strict = seed.get("brandPrefixedNamesStrictMatch", "")
+    relaxed = seed.get("brandPrefixedNames", "")
+    rows = [
+        [
+            "wrong numbers after the retry (digit runs differ)",
+            f"{post.get('digits_fallback', 0)} moved to `fallback_en`",
+            str(left.get("digitMismatch", "")),
+        ],
+        [
+            "`<n> by <n>` dimensions (the model dropped `by`)",
+            f"{post.get('by_to_x', 0)} translated as `<n> x <n>`",
+            str(left.get("byChains", "")),
+        ],
+        [
+            "`%` after the number or detached (`% 100`)",
+            f"{post.get('percent_spacing', 0)} respaced to `%100`",
+            str(left.get("percentSpacing", "")),
+        ],
+        [
+            'inch mark detached from its number (`82 "W`)',
+            f"{post.get('inch_marks', 0)} reattached",
+            str(left.get("inchMarks", "")),
+        ],
+        [
+            "out-of-vocabulary symbol lost (`unk_mismatch`)",
+            "counted as `flagged`",
+            str(left.get("unkMismatch", "")),
+        ],
+        [
+            "brand prefix translated (`find.` -> `Bul`)",
+            f"names with a kept brand prefix: {strict} -> {relaxed} (relaxed brand match)",
+            f"{left.get('brandLostInNames', '')} (names)",
+        ],
+        [
+            "brand inside a bullet translated (`Mama Bear` -> `Anne Ayı`)",
+            "not corrected (known limit)",
+            f"{left.get('brandLostInHighlights', '')} (bullets)",
+        ],
+    ]
+    return [
+        "## Known limits",
+        "",
+        "Artefact classes in the seed's Turkish text (unique segments unless stated), the "
+        "deterministic post-cache rule that handles each, and what is left after it. Products "
+        "without a brand value cannot have their brand prefix kept.",
+        "",
+        *_table(["Artefact", "Handled", "Left"], rows, [False, False, False]),
+        "",
+    ]
 
 
 def _plain(value: Any) -> str:

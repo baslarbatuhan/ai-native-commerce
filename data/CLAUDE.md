@@ -97,6 +97,10 @@ pyright relies on); do not switch to a setuptools editable finder or set `tool.u
   `fallback_en`) and the first-pass QA flags. **Bump `PIPELINE_VERSION`** when code that shapes a cached
   result changes (QA rules, outcome resolution, source normalization, detokenization), otherwise stale
   results are reused. `intra_threads` is machine-specific and never part of the fingerprint.
+- **Post-cache rules** (`translate.finalize`: Turkish `%`/inch spacing, digits-after-retry → `fallback_en`,
+  `unk_mismatch`) run on every read and never change the cache, so they need no `PIPELINE_VERSION` bump;
+  `translate.mt_source` (`<n> by <n>` → `<n> x <n>`) changes the cache key itself, so only the segments it
+  rewrites are translated again.
 - **Eval determinism.** `report.md` and `metrics.json` hold fixed two-decimal strings and no time or host
   facts; the bootstrap uses sacrebleu's default seed (never set `SACREBLEU_SEED`). Run facts go to
   `run-stats.json` only.

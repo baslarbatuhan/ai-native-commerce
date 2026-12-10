@@ -88,11 +88,17 @@ class _Result:
     hypotheses: list[list[str]]
 
 
+def copy_like_the_model(pieces: list[str]) -> list[str]:
+    """An "identity" model: known pieces are copied, out-of-vocabulary ones come back as ``<unk>``,
+    exactly what the real model does with a piece missing from its vocabulary."""
+    return ["<unk>" if p in SpaceTokenizer.UNKNOWN else p for p in pieces]
+
+
 @dataclass
 class StubBatchTranslator:
     """``ctranslate2.Translator.translate_batch`` shape; ``rule`` maps source pieces to target."""
 
-    rule: Callable[[list[str]], list[str]] = lambda pieces: pieces
+    rule: Callable[[list[str]], list[str]] = copy_like_the_model
     batches: list[list[list[str]]] = field(default_factory=list)
     options: list[dict[str, Any]] = field(default_factory=list)
 

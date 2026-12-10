@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -60,15 +61,20 @@ def sha256_bytes(data: bytes) -> str:
 class Translations:
     """English segment -> Turkish, product names -> Turkish names, and the QA facts.
 
-    ``outcomes`` counts every unique segment by outcome (``ok``, ``retried``, ``flagged``,
-    ``fallback_en``; derived from the cache on a warm build), ``flags`` the first-pass QA flags.
+    ``outcomes`` counts every unique segment by its final outcome (``ok``, ``retried``, ``flagged``,
+    ``fallback_en``; derived from the cache plus the post-cache rules on a warm build), ``flags``
+    the first-pass QA flags, ``checks`` the post-cache corrections and checks
+    (``translate.CHECKS``), ``left`` the artefacts still present in the final Turkish text.
     """
 
     texts: dict[str, str]
     names: dict[tuple[str, str | None], str]
     outcomes: dict[str, int]
     flags: dict[str, int]
+    checks: dict[str, int]
+    left: dict[str, int]
     brand_prefixed_names: int
+    brand_prefixed_names_strict: int
 
     def get(self, english: str) -> str:
         return self.texts[english]
@@ -107,12 +113,40 @@ def name_segments(names: Iterable[tuple[str, str | None]]) -> set[str]:
     return {r for n, b in names if (r := brand.split_name(n, b).remainder)}
 
 
+_PERCENT_SPACED = re.compile(r"% \d")
+_SOURCE_INCH = re.compile(r"\d\"")
+_DETACHED_INCH = re.compile(r"\d \"")
+_BY_CHAIN = re.compile(r"\d by \d")
+_DIGIT_RUN = re.compile(r"[0-9]+")
+
+
+def artefacts_left(results: Mapping[str, translate.Translated]) -> dict[str, int]:
+    """Segments whose final Turkish text still shows an artefact class the post-cache rules
+    target (``fallback_en`` segments are English and never count)."""
+    left: Counter[str] = Counter()
+    for english, result in results.items():
+        if result.outcome == translate.FALLBACK_EN:
+            continue
+        source = translate.mt_source(english)
+        left["percentSpacing"] += bool(_PERCENT_SPACED.search(result.tr))
+        left["inchMarks"] += bool(_SOURCE_INCH.search(source) and _DETACHED_INCH.search(result.tr))
+        left["byChains"] += bool(_BY_CHAIN.search(source))
+        left["digitMismatch"] += Counter(_DIGIT_RUN.findall(result.tr)) != Counter(
+            _DIGIT_RUN.findall(source)
+        )
+        left["unkMismatch"] += translate.UNK_MISMATCH in result.checks
+    return {
+        k: left[k]
+        for k in sorted(("percentSpacing", "inchMarks", "byChains", "digitMismatch", "unkMismatch"))
+    }
+
+
 def translate_all(
     items: Sequence[Candidate], translator: translate.SegmentTranslator, glossary: Glossary
 ) -> Translations:
     """Translate every unique segment once (names without their brand prefix, bullets,
-    description sentences, attribute values); QA, retry and the English fallback happen in the
-    translator."""
+    description sentences, attribute values); QA, retry, the English fallback and the post-cache
+    rules happen in the translator."""
     names = sorted(
         {(c.listing.name, c.listing.brand) for c in items}, key=lambda nb: (nb[0], nb[1] or "")
     )
@@ -129,13 +163,42 @@ def translate_all(
     results = dict(zip(ordered, outputs, strict=True))
     outcomes = Counter(r.outcome for r in outputs)
     flags = Counter(f for r in outputs for f in r.flags)
+    checks = Counter(c for r in outputs for c in r.checks)
     return Translations(
         texts={english: r.tr for english, r in results.items()},
         names=translate_names(names, results),
         outcomes={o: outcomes.get(o, 0) for o in translate.OUTCOMES},
         flags={f: flags.get(f, 0) for f in qa.ALL_FLAGS},
+        checks={c: checks.get(c, 0) for c in translate.CHECKS},
+        left=artefacts_left(results),
         brand_prefixed_names=sum(1 for n, b in names if brand.split_name(n, b).prefix),
+        brand_prefixed_names_strict=sum(
+            1 for n, b in names if brand.split_name(n, b, relaxed=False).prefix
+        ),
     )
+
+
+def _brand_core(value: str) -> str:
+    return value.rstrip(brand.BRAND_TRAILING).casefold()
+
+
+def brand_losses(document: Mapping[str, Any]) -> dict[str, int]:
+    """Known limit: texts whose English contains the product's brand while the Turkish lost it
+    (names keep a leading brand verbatim; brands inside bullets are translated like any text)."""
+    names = highlights = 0
+    for product in document.get("products", []):
+        core = _brand_core(product.get("brand") or "")
+        if not core:
+            continue
+        name = product["name"]
+        names += core in name["en"].casefold() and core not in name["tr"].casefold()
+        pairs = product.get("highlights") or {"en": [], "tr": []}
+        highlights += sum(
+            1
+            for en, tr in zip(pairs["en"], pairs["tr"], strict=True)
+            if core in en.casefold() and core not in tr.casefold()
+        )
+    return {"brandLostInNames": names, "brandLostInHighlights": highlights}
 
 
 def _translate_description(description: str, translations: Translations) -> str:
@@ -260,7 +323,10 @@ def build_manifest(
             "segments": len(translations.texts),
             "outcomes": dict(translations.outcomes),
             "firstPassFlags": dict(translations.flags),
+            "postCache": dict(translations.checks),
             "brandPrefixedNames": translations.brand_prefixed_names,
+            "brandPrefixedNamesStrictMatch": translations.brand_prefixed_names_strict,
+            "knownLimits": {**translations.left, **brand_losses(document)},
         },
         "catalog": {"file": CATALOG_FILE, "sha256": sha256_bytes(catalog_bytes)},
     }

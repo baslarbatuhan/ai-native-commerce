@@ -6,6 +6,7 @@ from __future__ import annotations
 import ast
 import json
 import sqlite3
+import sys
 import unicodedata
 import zipfile
 from pathlib import Path
@@ -16,6 +17,7 @@ from mt_stubs import (
     SpaceTokenizer,
     StubBatchTranslator,
     StubEngine,
+    copy_like_the_model,
     never_called,
     settings,
     turkish,
@@ -24,6 +26,7 @@ from mt_stubs import (
 from anc_data.config import ModelSource, SourceFile
 from anc_data.mt import brand, ct2_adapter, memory, model, qa, translate
 from anc_data.mt.cache import Entry, TranslationCache
+from anc_data.mt.translate import Translated
 
 PACKAGE = Path(__file__).resolve().parents[1] / "src" / "anc_data"
 SETTINGS = settings()
@@ -68,13 +71,24 @@ def test_no_torch_or_transformers_anywhere() -> None:
 
 
 def test_round_trip_through_the_adapter() -> None:
-    engine = ct2_adapter.Ct2Engine(StubBatchTranslator(), SpaceTokenizer())
+    stub = StubBatchTranslator()
+    engine = ct2_adapter.Ct2Engine(stub, SpaceTokenizer())
     out = engine.translate(["Hello  wide   world", "Machine washable at 30 °C."], SETTINGS.decoding)
-    # Identity translate_batch: tokenize -> pieces -> postprocess.sh detokenization gives the text
-    # back (whitespace collapsed; the unknown "°" restored instead of a "⁇").
+    # The stub model returns "<unk>" for the out-of-vocabulary "°" (like the real one); the engine
+    # copies the source piece back, so the round trip gives the text back instead of a "⁇".
+    assert any("<unk>" in copy_like_the_model(tokens) for batch in stub.batches for tokens in batch)
     assert [o.text for o in out] == ["Hello wide world", "Machine washable at 30 °C."]
     assert [o.source_tokens for o in out] == [3, 7]
     assert [o.target_tokens for o in out] == [3, 7]
+
+
+def test_the_engine_normalizes_its_input_like_preprocess_sh() -> None:
+    stub = StubBatchTranslator()
+    engine = ct2_adapter.Ct2Engine(stub, SpaceTokenizer())
+    fullwidth = chr(0xFF08) + "x" + chr(0xFF09) + chr(0xFF11) + chr(0xFF12) + chr(0xFF05)
+    out = engine.translate([f"Women’s “classic” {fullwidth}"], SETTINGS.decoding)
+    assert stub.batches == [[["▁Women's", '▁"classic"', "▁(x)12%"]]]  # what the model saw
+    assert [o.text for o in out] == ['Women\'s "classic" (x)12%']
 
 
 def test_batches_are_sorted_by_length_and_results_restored_to_input_order() -> None:
@@ -118,8 +132,11 @@ def test_source_normalization_ports_preprocess_sh() -> None:
 
 
 def test_versions_are_read_without_importing() -> None:
+    assert "ctranslate2" not in sys.modules and "sentencepiece" not in sys.modules
     versions = ct2_adapter.versions()
+    assert "ctranslate2" not in sys.modules and "sentencepiece" not in sys.modules
     assert set(versions) == {"ctranslate2", "sentencepiece"}
+    assert "not-installed" not in versions.values()  # the mt group is part of the test env
     assert all(versions.values())
 
 
@@ -301,6 +318,11 @@ def test_decimal_comma_keeps_the_digits() -> None:
         ("RIVET mid-century sofa", "Rivet", "RIVET ", "mid-century sofa"),
         ("Rivet - Mid-Century Sofa", "Rivet", "Rivet - ", "Mid-Century Sofa"),
         ("find. Women's Loafer", "find.", "find. ", "Women's Loafer"),
+        # The brand's trailing punctuation is ignored (QA review: "Bul" names).
+        ("FIND Women's Sandals", "find.", "FIND ", "Women's Sandals"),
+        ("FIND- Cleansing Milk", "find.", "FIND- ", "Cleansing Milk"),
+        ("Find. Chelsea Boots", "find.", "Find. ", "Chelsea Boots"),
+        ("Finding 118AL1841 Boots", "find.", "", "Finding 118AL1841 Boots"),
         ("Mid-Century Sofa by Rivet", "Rivet", "", "Mid-Century Sofa by Rivet"),  # not a prefix
         ("Rivets and Bolts Set", "Rivet", "", "Rivets and Bolts Set"),  # not at a word boundary
         ("Rivet", "Rivet", "Rivet", ""),  # brand-only name: nothing to translate
@@ -374,27 +396,29 @@ def test_a_flagged_segment_is_retried_with_the_retry_decoding_and_cached(tmp_pat
     engine = StubEngine(SETTINGS, first=lambda s: LOOP if s == LONG else turkish(s))
     translator = _translator(engine, cache)
     result = translator.translate([LONG, "Chair"])
-    assert result[0] == Entry(turkish(LONG), translate.RETRIED, (qa.REPETITION,))
-    assert result[1] == Entry(turkish("Chair"), translate.OK, ())
+    assert result[0] == Translated(turkish(LONG), translate.RETRIED, (qa.REPETITION,))
+    assert result[1] == Translated(turkish("Chair"), translate.OK, ())
     assert [(segments, decoding) for segments, decoding in engine.calls] == [
         (["Chair", LONG], SETTINGS.decoding),
         ([LONG], SETTINGS.retry),
     ]
     assert translator.stats.retries == 1
     # The cache holds the post-retry output and its outcome.
-    assert cache.get_many("fp", [LONG])[LONG] == result[0]
+    assert cache.get_many("fp", [LONG])[LONG] == Entry(
+        turkish(LONG), translate.RETRIED, (qa.REPETITION,)
+    )
 
 
 def test_flags_left_after_the_retry_keep_the_retry_output() -> None:
     engine = StubEngine(SETTINGS, first=lambda s: LOOP, retry=lambda s: "masa masa masa masa x")
     (result,) = _translator(engine).translate([LONG])
-    assert result == Entry("masa masa masa masa x", translate.FLAGGED, (qa.REPETITION,))
+    assert result == Translated("masa masa masa masa x", translate.FLAGGED, (qa.REPETITION,))
 
 
 def test_an_empty_retry_keeps_a_non_empty_first_output() -> None:
     engine = StubEngine(SETTINGS, first=lambda s: LOOP, retry=lambda s: "")
     (result,) = _translator(engine).translate([LONG])
-    assert result == Entry(LOOP.strip(), translate.FLAGGED, (qa.REPETITION,))
+    assert result == Translated(LOOP.strip(), translate.FLAGGED, (qa.REPETITION,))
 
 
 @pytest.mark.parametrize("empty", ["", "\u200b", " \u200b\u200d\ufeff "])
@@ -402,7 +426,7 @@ def test_empty_output_twice_falls_back_to_english(empty: str) -> None:
     engine = StubEngine(SETTINGS, first=lambda s: empty, retry=lambda s: empty)
     translator = _translator(engine)
     (result,) = translator.translate(["Red"])
-    assert result == Entry("Red", translate.FALLBACK_EN, (qa.EMPTY,))
+    assert result == Translated("Red", translate.FALLBACK_EN, (qa.EMPTY,))
     assert [d for _, d in engine.calls] == [SETTINGS.decoding, SETTINGS.retry]
     assert translator.stats.outcomes == {translate.FALLBACK_EN: 1}
 
@@ -410,7 +434,7 @@ def test_empty_output_twice_falls_back_to_english(empty: str) -> None:
 def test_an_empty_first_output_recovers_on_retry() -> None:
     engine = StubEngine(SETTINGS, first=lambda s: "\u200b", retry=lambda s: "Kırmızı")
     (result,) = _translator(engine).translate(["Red"])
-    assert result == Entry("Kırmızı", translate.RETRIED, (qa.EMPTY,))
+    assert result == Translated("Kırmızı", translate.RETRIED, (qa.EMPTY,))
 
 
 def test_mt_output_goes_through_the_full_clean() -> None:

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from collections.abc import Sequence
 from fractions import Fraction
 
 from anc_data.config import QaSettings
@@ -27,6 +28,8 @@ REPETITION = "repetition"
 UNTRANSLATED = "untranslated"
 DIGITS = "digits"
 ALL_FLAGS = (EMPTY, LENGTH_RATIO, REPETITION, UNTRANSLATED, DIGITS)
+# Checked after the cache (``translate.finalize``), not a first-pass flag.
+UNK_MISMATCH = "unk_mismatch"
 
 _DIGIT_RUN = re.compile(r"[0-9]+")
 _ALPHA_WORD = re.compile(r"[^\W\d_]{2,}")
@@ -58,3 +61,20 @@ def flags(source: str, output: str | None, settings: QaSettings) -> tuple[str, .
     if Counter(_DIGIT_RUN.findall(output)) != Counter(_DIGIT_RUN.findall(source)):
         found.append(DIGITS)
     return tuple(found)
+
+
+def digits_differ(source: str, output: str) -> bool:
+    """The multiset of digit runs differs (the ``digits`` rule, at any segment length)."""
+    return Counter(_DIGIT_RUN.findall(output)) != Counter(_DIGIT_RUN.findall(source))
+
+
+def unknown_mismatch(output: str, unknowns: Sequence[str]) -> bool:
+    """``unk_mismatch``: the source had out-of-vocabulary pieces (``°``, ``®``) that the engine
+    copies back for each ``<unk>`` it emits; a piece occurring fewer times in the output than in
+    the source means the model emitted fewer ``<unk>`` and the symbol was lost.
+
+    Pieces containing a letter are ignored: an unknown ``é`` in ``décor`` legitimately disappears
+    when the model translates the word (``dekor``).
+    """
+    symbols = Counter(p for p in unknowns if not any(c.isalpha() for c in p))
+    return any(output.count(piece) < n for piece, n in symbols.items())

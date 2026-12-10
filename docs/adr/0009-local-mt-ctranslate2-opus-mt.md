@@ -83,7 +83,8 @@ as a deviation in the journal. Runtime stays CTranslate2.
 
 ## Revisit when
 
-The ADR-0011 eval shows MT chrF on names **below the identity baseline + 15 points**, the owner's spot-check finds
+The ADR-0011 eval shows MT chrF on bullets **below the identity baseline + 15 points** (the smoke floor moved from
+names to bullets in the ADR-0011 amendment of 2026-12-10; names are report-only), the owner's spot-check finds
 systematic errors, or CTranslate2 stops publishing wheels for the pinned Python.
 
 ## Sources
