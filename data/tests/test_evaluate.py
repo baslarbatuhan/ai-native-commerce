@@ -106,9 +106,6 @@ def test_pairing_supports_both_shapes_and_counts_every_drop() -> None:
 def test_pair_brand_falls_back_to_the_english_record_or_any_language() -> None:
     # Same-record pair without an English brand, but the item's English record has one.
     tr_record = pair_record(1, domain="amazon.com.tr")
-    tr_record["brand"] = tagged("tr_TR", "Brand1")
-    tr_record["item_name"] = [*tagged("en_US", "Brand1 Classic Metal Table, Model 1"),
-                              *tagged("tr_TR", "Brand1 Klasik Metal Masa, Model 1")]  # fmt: skip
     del tr_record["brand"]
     english = make_record("B0EVAL0001", name="Brand1 Classic Metal Table", brand="Brand1")
     # Same-record pair whose only brand value is in another language.

@@ -13,7 +13,7 @@ import os
 import platform
 import sys
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -128,6 +128,25 @@ def _intra_threads(cfg: Config, override: int | None) -> int:
     return cfg.mt.intra_threads if override is None else override
 
 
+def _unknown_pieces(spm_dir: Path) -> Callable[[str], Sequence[str]]:
+    """The post-cache ``unk_mismatch`` check tokenizes with the model's ``source.spm``, so even a
+    warm build (no model load) needs it; a missing file is a clear error, not a traceback."""
+    loaded: list[Callable[[str], Sequence[str]]] = []
+
+    def pieces(text: str) -> Sequence[str]:
+        if not loaded:
+            spm = spm_dir / ct2_adapter.SOURCE_SPM
+            if not spm.exists():
+                raise CliError(
+                    f"{spm} is missing: a warm build still reads it for the unk_mismatch check "
+                    "(run `python -m anc_data fetch`)"
+                )
+            loaded.append(ct2_adapter.load_unknown_pieces(spm_dir))
+        return loaded[0](text)
+
+    return pieces
+
+
 def _translator(
     kind: str, cfg: Config, cache: Path, intra_threads: int | None, tm: Path | None = None
 ) -> translate.QaTranslator:
@@ -154,7 +173,7 @@ def _translator(
         fingerprint=description["fingerprint"],
         description=description,
         cache=TranslationCache(tm if tm is not None else cache / TM_PATH),
-        unknown_pieces=ct2_adapter.load_unknown_pieces(paths.spm_dir),
+        unknown_pieces=_unknown_pieces(paths.spm_dir),
         log=_log,
     )
 

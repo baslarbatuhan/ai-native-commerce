@@ -136,16 +136,33 @@ class SegmentTranslator(Protocol):
 
 # --- MT input rule (changes the cache key) --------------------------------------------------------
 
-_BY = re.compile(r"(\d+(?:\.\d+)?) by (\d+(?:\.\d+)?)")
+_NUMBER = r"\d+(?:\.\d+)?"
+# Length units that may follow a number in a dimension ("35 cm by 35 cm", "12\" by 16\"").
+_UNIT = r"(?:\s?(?:cm|mm|m|in|inch|inches|ft|feet)(?![^\W\d_])|[\"”″'])?"
+_BY = re.compile(
+    rf"(?<![\w.])(?P<left>(?P<lnum>{_NUMBER})(?P<lunit>{_UNIT})) by "
+    rf"(?P<right>{_NUMBER}{_UNIT})(?!\w|\.\d)"
+)
+_YEAR = re.compile(r"(?:19|20)\d\d")
+
+
+def _by_to_x(match: re.Match[str]) -> str:
+    if not match.group("lunit") and _YEAR.fullmatch(match.group("lnum")):
+        return match.group(0)  # "2018 by 3M", "1998 by 2 founders": a year, not a dimension
+    return f"{match.group('left')} x {match.group('right')}"
 
 
 def mt_source(segment: str) -> str:
-    """The MT input: ``<number> by <number>`` -> ``<number> x <number>``, repeated for chains
-    (``35 by 35 by 35 cm`` -> ``35 x 35 x 35 cm``; the model dropped the ``by``: ``3535 cm``).
+    """The MT input: a dimension ``<n>[unit] by <n>[unit]`` -> ``<n>[unit] x <n>[unit]``, repeated
+    for chains (``35 by 35 by 35 cm``, ``35 cm by 35 cm by 35 cm``); the model dropped the ``by``
+    (``3535 cm``). The right side must be a number, optionally with a length unit, ending at a word
+    boundary (``by 3M`` is a brand, not a dimension); a 4-digit year (19xx/20xx) on the left
+    without a unit is skipped. A rank like ``ranked 1 by 2 votes`` is still rewritten
+    (``1 x 2 votes``): it is indistinguishable from ``8 by 10 frame`` and rare in product text.
     The English catalog text is not changed."""
     text = segment
     while True:
-        rewritten = _BY.sub(r"\1 x \2", text)
+        rewritten = _BY.sub(_by_to_x, text)
         if rewritten == text:
             return text
         text = rewritten
@@ -155,27 +172,53 @@ def mt_source(segment: str) -> str:
 
 # Turkish writes the percent sign before the number: "% 100" -> "%100", "dayanıklı% 100" ->
 # "dayanıklı %100". An opening bracket or quote before "%" keeps no space: "(% 100" -> "(%100".
-_PERCENT_GLUED = re.compile(r"([^\s(\[{\"'])% (\d)")
-_PERCENT_SPACE = re.compile(r"% (\d)")
-_SOURCE_INCH = re.compile(r"\d\"")
-_INCH_SPACE = re.compile(r"(\d) \"")
-_INCH_X = re.compile(r"(\d)\"x(?=[\s\d])")
+# A number before "%" is left alone ("50% 3" stays).
+_PERCENT_GLUED = re.compile(r"([^\s\d(\[{\"'])% (\d)")
+_PERCENT_SPACE = re.compile(r"(?<!\d)% (\d)")
+# English inch marks: straight, curly closing quote and double prime, directly after a number.
+_SOURCE_INCH = re.compile(rf"(?<![\d.])({_NUMBER})[\"”″]")
+# A Turkish number (decimal point or comma) followed by a detached straight quote.
+_DETACHED_INCH = re.compile(r"(?<![\d.,])(\d+(?:[.,]\d+)?) \"")
+_LETTERS = re.compile(r"[^\W\d_]+")
+# Single dimension letters that stay glued to the mark (82"W, 6,5"H; EN W/H/D/L, TR G/Y/U).
+_DIMENSION_LETTERS = frozenset("WHDLGYU")
+
+
+def inch_numbers(source: str) -> frozenset[str]:
+    """Numbers the English source marks as inches (``12"``, ``12”``, ``12″``)."""
+    return frozenset(m.group(1) for m in _SOURCE_INCH.finditer(source))
+
+
+def _reattach_inches(tr: str, numbers: frozenset[str]) -> str:
+    def repl(match: re.Match[str]) -> str:
+        number = match.group(1)
+        if number.replace(",", ".") not in numbers:
+            return match.group(0)  # a real quotation mark after a number: 2 "Love" kupa
+        word = _LETTERS.match(tr, match.end())
+        if word is None or (len(word.group()) == 1 and word.group() in _DIMENSION_LETTERS):
+            return f'{number}"'  # 18", 82"W, end of text, punctuation
+        return f'{number}" '  # 18" altın dolu zincir, 20" x 30"
+
+    return _DETACHED_INCH.sub(repl, tr)
 
 
 def postprocess_tr(source: str, tr: str) -> tuple[str, tuple[str, ...]]:
     """Deterministic Turkish-side fixes; returns the text and the rules that changed it.
 
-    - percent: ``(\\S)% (\\d)`` -> ``\\1 %\\2``, then ``% (\\d)`` -> ``%\\1``;
-    - inch marks, only when the source has a digit directly followed by ``"``: a ``"`` the model
-      detached from its number is reattached (``82 "W`` -> ``82"W``, ``Kolye, 18 "`` ->
-      ``Kolye, 18"``) and ``"x`` gets its space back (``20 "x 30"`` -> ``20" x 30"``).
+    - percent: ``([^\\s\\d(...])% (\\d)`` -> ``\\1 %\\2``, then ``(?<!\\d)% (\\d)`` -> ``%\\1``;
+    - inch marks: a ``"`` the model detached from a number is reattached only when the English
+      source marks **that number** as inches (``"``, ``”`` or ``″`` right after it), so a real
+      quotation mark after another number stays (``2 "Love" kupa``). The mark stays glued to a
+      single dimension letter (``82"W``, ``6,5"H``) and is followed by a space before a word
+      (``18" altın dolu zincir``, ``20" x 30"``).
     """
     applied: list[str] = []
     text = _PERCENT_SPACE.sub(r"%\1", _PERCENT_GLUED.sub(r"\1 %\2", tr))
     if text != tr:
         applied.append(PERCENT_SPACING)
-    if _SOURCE_INCH.search(source):
-        fixed = _INCH_X.sub(r'\1" x', _INCH_SPACE.sub(r'\1"', text))
+    numbers = inch_numbers(source)
+    if numbers:
+        fixed = _reattach_inches(text, numbers)
         if fixed != text:
             applied.append(INCH_MARKS)
             text = fixed

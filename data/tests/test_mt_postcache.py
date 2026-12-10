@@ -98,6 +98,16 @@ def test_superscript_zero_degree_is_cleaned_on_the_english_side() -> None:
         ("Rug, 1.5 by 2.25 m", "Rug, 1.5 x 2.25 m"),
         ("Made by 3 artisans", "Made by 3 artisans"),  # needs a number on both sides
         ("Stand-by 24 hours", "Stand-by 24 hours"),
+        # Unit-separated chains.
+        ("35 cm by 35 cm by 35 cm", "35 cm x 35 cm x 35 cm"),
+        ('Frame 12" by 16".', 'Frame 12" x 16".'),
+        # Not dimensions: a year on the left, a brand on the right.
+        ("Founded 2018 by 3M engineers", "Founded 2018 by 3M engineers"),
+        ("made in 2018 by 2 artisans", "made in 2018 by 2 artisans"),
+        ("Tape 5 by 3M", "Tape 5 by 3M"),
+        # Documented: a rank is indistinguishable from "8 by 10 frame" and is rewritten.
+        ("ranked 1 by 2 votes", "ranked 1 x 2 votes"),
+        ("8 by 10 frame", "8 x 10 frame"),
     ],
 )
 def test_number_by_number_becomes_x_for_the_model(segment: str, source: str) -> None:
@@ -129,9 +139,30 @@ def test_only_rewritten_segments_miss_the_cache(tmp_path: Path) -> None:
         ("100% Linen", "% 100 Keten", "%100 Keten", ("percent_spacing",)),
         ("(100% cotton)", "(% 100 pamuk)", "(%100 pamuk)", ("percent_spacing",)),
         ("100% cotton", "%100 pamuk", "%100 pamuk", ()),
+        ("50% 3-pack", "50% 3'lü paket", "50% 3'lü paket", ()),  # a number before "%" stays
+        ("50% off", "Fiyat 50% 3 gün", "Fiyat 50% 3 gün", ()),
         ('82"W', '82 "W', '82"W', ("inch_marks",)),
         ('Necklace, 18"', 'Kolye, 18 "', 'Kolye, 18"', ("inch_marks",)),
         ('20" x 30" frame', '20 "x 30" çerçeve', '20" x 30" çerçeve', ("inch_marks",)),
+        # A space before a word; a single dimension letter stays glued (QA review: 18"altın).
+        (
+            '18" gold filled chain',
+            '18 "altın dolu zincir',
+            '18" altın dolu zincir',
+            ("inch_marks",),
+        ),
+        ('6.5" H', '6,5 "H', '6,5"H', ("inch_marks",)),
+        ('12.5" stainless', '12,5 "Paslanmaz çelik', '12,5" Paslanmaz çelik', ("inch_marks",)),
+        # Curly and double-prime inch marks in the source.
+        ("12.5” stainless", '12,5 "Paslanmaz', '12,5" Paslanmaz', ("inch_marks",)),
+        ("1″ diameter", '1 "çap', '1" çap', ("inch_marks",)),
+        # Only numbers the source marks as inches: a real quotation mark after 2 stays.
+        (
+            '2 "Love" mug, 4" tall',
+            '2 "Love" kupa, 4 " boyunda',
+            '2 "Love" kupa, 4" boyunda',
+            ("inch_marks",),
+        ),
         (
             'a "classic" look, 5 pieces',
             '5 "klasik" parça',
@@ -208,33 +239,44 @@ def test_requested_and_outcomes_count_unique_segments_across_calls() -> None:
 # --- known limits in the manifest ----------------------------------------------------------------
 
 
-def test_artefacts_left_counts_what_the_rules_did_not_fix() -> None:
+def test_artefacts_left_counts_what_the_final_text_shows() -> None:
+    ok = translate.OK
     results = {
-        "blocks 99% of UV rays": Translated("UV ışınlarının %99", translate.OK, ()),
-        "100% Linen": Translated("% 100 Keten", translate.OK, ()),  # (rule bypassed)
-        '82"W': Translated('82 "W', translate.OK, ()),
-        "Set of 2": Translated("3'lü set", translate.OK, ()),
-        "Measures 35 by 35 cm": Translated("Measures 35 by 35 cm", translate.FALLBACK_EN, ()),
+        '18" gold filled chain': Translated('18"altın dolu zincir', ok, ()),
+        'Necklace, 18"': Translated('Kolye, 18 "', ok, ()),  # (rule bypassed)
+        '0.28"W x 0.5"H': Translated('0.28" W x 0.5"H', ok, ()),
+        "12” round tray": Translated('12" yuvarlak tepsi', ok, ()),
+        "Founded 2018 by 3M engineers": Translated("3M mühendisleri tarafından 2018", ok, ()),
+        "100% Linen": Translated("100% Keten", ok, ()),
+        "Wash at 60°C": Translated("60 °C'de yıkayın", ok, ()),
+        # Glued in the source too (the model copied it): not counted as a glued artefact.
+        '9.5"W x 2.875"H 8.5"Handle': Translated('9.5"W x 2.875"H 8.5"El', ok, ()),
+        "Set of 2": Translated("3'lü set", ok, ()),
         "30 °C": Translated("30 C", translate.FLAGGED, (), (translate.UNK_MISMATCH,)),
+        "Measures 35 by 35 cm": Translated("Measures 35 by 35 cm", translate.FALLBACK_EN, ()),
     }
     assert assemble.artefacts_left(results) == {
-        "byChains": 0,  # the fallback is English and never counts
-        "digitMismatch": 1,
-        "inchMarks": 1,
-        "percentSpacing": 1,
+        "byLeftUntouched": 1,  # the year; the fallback is English and never counts
+        "degreeSpaced": 1,
+        "digitMismatch": 1,  # "Set of 2" -> "3'lü set"
+        "inchCurlySource": 1,
+        "inchDetached": 1,
+        "inchGluedToWord": 1,
+        "inchSpaceBeforeDimensionLetter": 1,
+        "percentAfterNumber": 1,
         "unkMismatch": 1,
     }
 
 
-def test_brand_losses_count_names_and_highlights_that_lost_the_brand() -> None:
+def test_brand_losses_count_names_highlights_and_brandless_find_names() -> None:
     document = {
         "products": [
             {
-                "brand": "find.",
-                "name": {"en": "FIND Women's Sandals", "tr": "BUL Kadın Sandalet"},
+                "brand": "Stone & Beam",
+                "name": {"en": "Modern Sofa by Stone & Beam", "tr": "Taş ve Işın Modern Kanepe"},
                 "highlights": {
-                    "en": ["By find. for you", "Soft sole"],
-                    "tr": ["Sizin için bul", "Yumuşak taban"],
+                    "en": ["Stone & Beam quality", "Soft"],
+                    "tr": ["Taş ve Işın kalitesi", "Yumuşak"],
                 },
             },
             {
@@ -242,7 +284,12 @@ def test_brand_losses_count_names_and_highlights_that_lost_the_brand() -> None:
                 "name": {"en": "Mama Bear Wipes", "tr": "Mama Bear Mendil"},
                 "highlights": {"en": ["Mama Bear quality"], "tr": ["Anne Ayı kalitesi"]},
             },
+            {"name": {"en": "Find Women's Chelsea Boots", "tr": "Bul Kadın Chelsea Çizmeler"}},
             {"name": {"en": "No brand here", "tr": "Marka yok"}},
         ]
     }
-    assert assemble.brand_losses(document) == {"brandLostInNames": 1, "brandLostInHighlights": 2}
+    assert assemble.brand_losses(document) == {
+        "brandInsideNameLost": 1,
+        "brandLostInHighlights": 2,  # highlight instances
+        "brandlessFindNames": 1,
+    }

@@ -17,7 +17,7 @@ from pipeline_fixtures import Workspace, make_workspace
 
 from anc_data import assemble, cli
 from anc_data.config import load_config
-from anc_data.mt import ct2_adapter, model
+from anc_data.mt import ct2_adapter, model, translate
 
 LOOP = "döngü " * 9
 
@@ -214,3 +214,36 @@ def test_an_empty_tm_remeasures_a_cold_run_without_touching_the_default_cache(
     monkeypatch.setattr(ct2_adapter, "load_engine", never_called)
     assert build(workspace, tmp_path / "warm2", tmp_path / "other.json") == 0
     assert not (tmp_path / "other.json").exists()
+
+
+def test_the_cli_translator_runs_the_unknown_symbol_check(
+    workspace: Workspace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``cli._translator`` wires ``unknown_pieces`` (the source.spm tokenizer) into finalize."""
+    monkeypatch.setattr(
+        ct2_adapter,
+        "load_engine",
+        lambda *_a, **_k: StubEngine(settings(), first=lambda s: "Makinede 30 C de yıkanabilir"),
+    )
+    cfg = load_config(workspace.config_dir)
+    translator = cli._translator("mt", cfg, workspace.cache_dir, None)
+    (result,) = translator.translate(["Machine washable at 30 °C"])  # SpaceTokenizer: "°" unknown
+    assert translate.UNK_MISMATCH in result.checks
+    assert result.outcome == translate.FLAGGED
+
+
+def test_a_missing_source_spm_is_a_clear_error_even_on_a_warm_build(
+    workspace: Workspace,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(ct2_adapter, "load_engine", lambda *_a, **_k: StubEngine(settings()))
+    assert build(workspace, tmp_path / "cold", tmp_path / "rs.json") == 0
+    cfg = load_config(workspace.config_dir)
+    assert cfg.sources.model is not None
+    (cfg.sources.model.model_dir(workspace.cache_dir) / ct2_adapter.SOURCE_SPM).unlink()
+    monkeypatch.setattr(ct2_adapter, "load_engine", never_called)  # warm: no model load
+    assert build(workspace, tmp_path / "warm", tmp_path / "rs.json") == 1
+    err = capsys.readouterr().err
+    assert "source.spm is missing: a warm build still reads it" in err

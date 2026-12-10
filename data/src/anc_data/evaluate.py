@@ -661,56 +661,86 @@ def render_report(result: EvalResult) -> str:
 
 
 def _known_limits(seed: Mapping[str, Any] | None) -> list[str]:
-    """The seed's artefact classes: what the post-cache rules corrected and what is left."""
+    """The seed's artefact classes: what the post-cache rules did and what the final text still
+    shows (``translation.knownLimits`` measures the text, never a rule's own claim)."""
     if seed is None:
         return []
     post = dict(seed.get("postCache", {}))
     left = dict(seed.get("knownLimits", {}))
     strict = seed.get("brandPrefixedNamesStrictMatch", "")
     relaxed = seed.get("brandPrefixedNames", "")
+
+    def n(key: str) -> str:
+        return str(left.get(key, ""))
+
     rows = [
         [
-            "wrong numbers after the retry (digit runs differ)",
-            f"{post.get('digits_fallback', 0)} moved to `fallback_en`",
-            str(left.get("digitMismatch", "")),
+            "wrong numbers (digit runs differ from the source)",
+            f"{post.get('digits_fallback', 0)} flagged segments kept in English (`fallback_en`)",
+            n("digitMismatch"),
         ],
         [
             "`<n> by <n>` dimensions (the model dropped `by`)",
-            f"{post.get('by_to_x', 0)} translated as `<n> x <n>`",
-            str(left.get("byChains", "")),
+            f"{post.get('by_to_x', 0)} given to the model as `<n> x <n>`",
+            f"{n('byLeftUntouched')} left on purpose (years, `by 3M`)",
         ],
         [
-            "`%` after the number or detached (`% 100`)",
+            "`%` spacing (`% 100`, `dayanıklı% 100`)",
             f"{post.get('percent_spacing', 0)} respaced to `%100`",
-            str(left.get("percentSpacing", "")),
+            f"{n('percentAfterNumber')} keep the English `100%` order",
         ],
         [
-            'inch mark detached from its number (`82 "W`)',
+            'inch mark detached from its number (`18 "`)',
             f"{post.get('inch_marks', 0)} reattached",
-            str(left.get("inchMarks", "")),
+            n("inchDetached"),
+        ],
+        [
+            'inch mark glued to a word (`18"altın`)',
+            'a space before words; a single dimension letter stays glued (`82"W`)',
+            n("inchGluedToWord"),
+        ],
+        [
+            'space before a dimension letter (`0.28" W` for `0.28"W`)',
+            "accepted, not changed",
+            n("inchSpaceBeforeDimensionLetter"),
+        ],
+        [
+            "curly or double-prime inch marks in the source (`12”`, `12″`)",
+            "recognised by the inch rule",
+            f"{n('inchCurlySource')} segments (informational)",
+        ],
+        [
+            "degree spacing (`60 °C'ye` for `60°C`)",
+            "standard Turkish typography, not changed",
+            n("degreeSpaced"),
         ],
         [
             "out-of-vocabulary symbol lost (`unk_mismatch`)",
             "counted as `flagged`",
-            str(left.get("unkMismatch", "")),
+            n("unkMismatch"),
         ],
         [
             "brand prefix translated (`find.` -> `Bul`)",
             f"names with a kept brand prefix: {strict} -> {relaxed} (relaxed brand match)",
-            f"{left.get('brandLostInNames', '')} (names)",
+            f"{n('brandlessFindNames')} names without a brand value (nothing to detach)",
         ],
         [
-            "brand inside a bullet translated (`Mama Bear` -> `Anne Ayı`)",
-            "not corrected (known limit)",
-            f"{left.get('brandLostInHighlights', '')} (bullets)",
+            "brand inside a name, not at its start (`… by Stone & Beam`)",
+            "not corrected",
+            f"{n('brandInsideNameLost')} names",
+        ],
+        [
+            "brand inside a bullet (`Mama Bear` -> `Anne Ayı`)",
+            "not corrected",
+            f"{n('brandLostInHighlights')} highlight instances",
         ],
     ]
     return [
         "## Known limits",
         "",
-        "Artefact classes in the seed's Turkish text (unique segments unless stated), the "
-        "deterministic post-cache rule that handles each, and what is left after it. Products "
-        "without a brand value cannot have their brand prefix kept.",
+        "Artefact classes in the seed's Turkish text, the deterministic post-cache rule that "
+        "handles each, and what the final text still shows. Counts are unique segments unless "
+        "stated; the brand rows count products' names and highlight instances.",
         "",
         *_table(["Artefact", "Handled", "Left"], rows, [False, False, False]),
         "",

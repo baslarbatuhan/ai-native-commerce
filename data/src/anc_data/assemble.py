@@ -113,32 +113,68 @@ def name_segments(names: Iterable[tuple[str, str | None]]) -> set[str]:
     return {r for n, b in names if (r := brand.split_name(n, b).remainder)}
 
 
-_PERCENT_SPACED = re.compile(r"% \d")
-_SOURCE_INCH = re.compile(r"\d\"")
-_DETACHED_INCH = re.compile(r"\d \"")
-_BY_CHAIN = re.compile(r"\d by \d")
 _DIGIT_RUN = re.compile(r"[0-9]+")
+_INCH_GLUED_WORD = re.compile(r"\d\"[^\W\d_]{2,}")
+_INCH_DETACHED = re.compile(r"(?<![\d.,])(\d+(?:[.,]\d+)?) \"")
+_INCH_SPACE_LETTER = re.compile(r"\d\" [WHDLGYU](?![^\W\d_])")
+_SOURCE_INCH_LETTER = re.compile(r"\d[\"”″][WHDL](?![^\W\d_])")
+_SOURCE_CURLY_INCH = re.compile(r"\d[”″]")
+_BY_LEFT = re.compile(r"\d(?:\s?(?:cm|mm|m|in|inch|inches|ft|feet)|[\"”″'])? by \d")
+_PERCENT_AFTER_NUMBER = re.compile(r"\d ?%")
+_SOURCE_GLUED_WORD = re.compile(r"\d[\"”″][^\W\d_]{2,}")
+_TR_DEGREE_SPACED = re.compile(r"\d °[CF]")
+LEFT_KEYS = (
+    "byLeftUntouched",
+    "degreeSpaced",
+    "digitMismatch",
+    "inchCurlySource",
+    "inchDetached",
+    "inchGluedToWord",
+    "inchSpaceBeforeDimensionLetter",
+    "percentAfterNumber",
+    "unkMismatch",
+)
 
 
 def artefacts_left(results: Mapping[str, translate.Translated]) -> dict[str, int]:
-    """Segments whose final Turkish text still shows an artefact class the post-cache rules
-    target (``fallback_en`` segments are English and never count)."""
+    """Unique segments whose final text still shows an artefact (``fallback_en`` segments are
+    English and never count). Each counter measures the text, not what a rule claims to have done:
+
+    - ``inchGluedToWord``: ``18"altın`` (a mark glued to a word the source did not glue; the
+      source's own ``7.5"Handle`` copied by the model does not count);
+    - ``inchDetached``: ``18 "`` where the source marks 18 as inches;
+    - ``inchSpaceBeforeDimensionLetter``: ``0.28" W`` where the source has ``0.28"W`` (accepted);
+    - ``inchCurlySource``: segments whose source uses ``”``/``″`` as the inch mark (now recognised);
+    - ``byLeftUntouched``: ``<n>[unit] by <n>`` the MT input rule deliberately left (years, brands);
+    - ``percentAfterNumber``: ``100%`` kept in English order;
+    - ``degreeSpaced``: ``60 °C'ye`` (a space between the number and the degree sign; standard
+      Turkish typography, listed, not changed);
+    - ``digitMismatch``: digit runs still differ from the source (short or ``ok`` segments);
+    - ``unkMismatch``: a lost out-of-vocabulary symbol.
+    """
     left: Counter[str] = Counter()
     for english, result in results.items():
         if result.outcome == translate.FALLBACK_EN:
             continue
         source = translate.mt_source(english)
-        left["percentSpacing"] += bool(_PERCENT_SPACED.search(result.tr))
-        left["inchMarks"] += bool(_SOURCE_INCH.search(source) and _DETACHED_INCH.search(result.tr))
-        left["byChains"] += bool(_BY_CHAIN.search(source))
-        left["digitMismatch"] += Counter(_DIGIT_RUN.findall(result.tr)) != Counter(
-            _DIGIT_RUN.findall(source)
+        tr = result.tr
+        numbers = translate.inch_numbers(source)
+        left["inchGluedToWord"] += bool(
+            _INCH_GLUED_WORD.search(tr) and not _SOURCE_GLUED_WORD.search(source)
         )
+        left["inchDetached"] += any(
+            m.group(1).replace(",", ".") in numbers for m in _INCH_DETACHED.finditer(tr)
+        )
+        left["inchSpaceBeforeDimensionLetter"] += bool(
+            _SOURCE_INCH_LETTER.search(source) and _INCH_SPACE_LETTER.search(tr)
+        )
+        left["inchCurlySource"] += bool(_SOURCE_CURLY_INCH.search(source))
+        left["byLeftUntouched"] += bool(_BY_LEFT.search(source))
+        left["percentAfterNumber"] += bool(_PERCENT_AFTER_NUMBER.search(tr))
+        left["degreeSpaced"] += bool(_TR_DEGREE_SPACED.search(tr))
+        left["digitMismatch"] += qa.digits_differ(source, tr)
         left["unkMismatch"] += translate.UNK_MISMATCH in result.checks
-    return {
-        k: left[k]
-        for k in sorted(("percentSpacing", "inchMarks", "byChains", "digitMismatch", "unkMismatch"))
-    }
+    return {k: left[k] for k in LEFT_KEYS}
 
 
 def translate_all(
@@ -183,12 +219,20 @@ def _brand_core(value: str) -> str:
 
 
 def brand_losses(document: Mapping[str, Any]) -> dict[str, int]:
-    """Known limit: texts whose English contains the product's brand while the Turkish lost it
-    (names keep a leading brand verbatim; brands inside bullets are translated like any text)."""
-    names = highlights = 0
+    """Known limits about brands, counted on the document:
+
+    - ``brandInsideNameLost``: names whose English contains the brand **not** at the start (a
+      leading brand is kept verbatim), e.g. ``… Sofa by Stone & Beam``, while the Turkish lost it;
+    - ``brandLostInHighlights``: highlight **instances** (not unique segments) that lost the brand
+      (``Mama Bear`` -> ``Anne Ayı``); brands inside bullets are translated like any text;
+    - ``brandlessFindNames``: products without a brand value whose Turkish name starts with a
+      translated ``find`` (``Bul``, ``bul.``): with no brand there is nothing to detach.
+    """
+    names = highlights = brandless_find = 0
     for product in document.get("products", []):
         core = _brand_core(product.get("brand") or "")
         if not core:
+            brandless_find += bool(_TRANSLATED_FIND.match(product["name"]["tr"]))
             continue
         name = product["name"]
         names += core in name["en"].casefold() and core not in name["tr"].casefold()
@@ -198,7 +242,14 @@ def brand_losses(document: Mapping[str, Any]) -> dict[str, int]:
             for en, tr in zip(pairs["en"], pairs["tr"], strict=True)
             if core in en.casefold() and core not in tr.casefold()
         )
-    return {"brandLostInNames": names, "brandLostInHighlights": highlights}
+    return {
+        "brandInsideNameLost": names,
+        "brandLostInHighlights": highlights,
+        "brandlessFindNames": brandless_find,
+    }
+
+
+_TRANSLATED_FIND = re.compile(r"bul\b", re.IGNORECASE)
 
 
 def _translate_description(description: str, translations: Translations) -> str:
