@@ -27,7 +27,10 @@ mise exec -- uv run --locked python -m anc_data <fetch|profile|build|eval|valida
   `--out` (fake output is refused for `data/seed`).
 - `eval [--translator mt|fake] [--out-dir DIR] [--seed-dir DIR]`: MT evaluation against native `tr_TR`
   (ADR-0011) into `eval/mt/report.md` + `metrics.json`. Exits non-zero below 100 name pairs (owner decision)
-  or when the smoke floor fails. Never in CI.
+  or when the smoke floor fails (MT chrF ≥ identity + 15 on **bullets**; names are report-only, ADR-0011
+  amendment 2026-12-10). Never in CI.
+- `--tm FILE` (build, eval): use another translation cache. An empty one re-measures a cold run for
+  `run-stats.json`; pair it with a scratch `--out`/`--out-dir` so the committed outputs are not rewritten.
 - `validate [--seed-dir DIR] [--no-notice]`: JSON Schema (Draft 2020-12 with format checks), invariants, slugs,
   counts, file hygiene, manifest checksum and MT outcome counts, and `NOTICE.md`.
 

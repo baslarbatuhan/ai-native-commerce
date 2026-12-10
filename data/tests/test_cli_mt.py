@@ -169,3 +169,44 @@ def test_mt_build_without_a_converted_model_fails_cleanly(
     assert build(workspace, tmp_path / "out", tmp_path / "rs.json") == 1
     assert "the MT model is not in" in capsys.readouterr().err
     assert not (tmp_path / "rs.json").exists()
+
+
+def test_an_empty_tm_remeasures_a_cold_run_without_touching_the_default_cache(
+    workspace: Workspace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(ct2_adapter, "load_engine", lambda *_a, **_k: StubEngine(settings()))
+    run_stats = tmp_path / "run-stats.json"
+    assert build(workspace, tmp_path / "cold", run_stats) == 0
+    first = run_stats.read_bytes()
+    # Warm: no misses, run-stats untouched.
+    monkeypatch.setattr(ct2_adapter, "load_engine", never_called)
+    assert build(workspace, tmp_path / "warm", run_stats) == 0
+    assert run_stats.read_bytes() == first
+    # An empty translation cache forces a cold, measured run (the engine is loaded again).
+    loads: list[int] = []
+
+    def counted(*_a: Any, **_k: Any) -> StubEngine:
+        loads.append(1)
+        return StubEngine(settings())
+
+    monkeypatch.setattr(ct2_adapter, "load_engine", counted)
+    fresh_tm = tmp_path / "scratch" / "tm.sqlite3"
+    args = ["--config-dir", str(workspace.config_dir), "build", "--translator", "mt"]
+    assert (
+        cli.main(
+            [*args, "--out", str(tmp_path / "remeasured"), "--run-stats", str(run_stats),
+             "--tm", str(fresh_tm)]
+        )
+        == 0
+    )  # fmt: skip
+    assert loads == [1]
+    stats = json.loads(run_stats.read_bytes())["build"]
+    assert stats["cacheHits"] == 0 and stats["cacheMisses"] > 0
+    for name in (assemble.CATALOG_FILE, assemble.MANIFEST_FILE):
+        assert (tmp_path / "remeasured" / name).read_bytes() == (
+            tmp_path / "cold" / name
+        ).read_bytes()
+    # The default cache is still warm.
+    monkeypatch.setattr(ct2_adapter, "load_engine", never_called)
+    assert build(workspace, tmp_path / "warm2", tmp_path / "other.json") == 0
+    assert not (tmp_path / "other.json").exists()

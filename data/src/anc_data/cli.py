@@ -129,7 +129,7 @@ def _intra_threads(cfg: Config, override: int | None) -> int:
 
 
 def _translator(
-    kind: str, cfg: Config, cache: Path, intra_threads: int | None
+    kind: str, cfg: Config, cache: Path, intra_threads: int | None, tm: Path | None = None
 ) -> translate.QaTranslator:
     if kind == "fake":
         return translate.fake_translator(FakeTranslator(), cfg.mt)
@@ -153,7 +153,7 @@ def _translator(
         cfg.mt,
         fingerprint=description["fingerprint"],
         description=description,
-        cache=TranslationCache(cache / TM_PATH),
+        cache=TranslationCache(tm if tm is not None else cache / TM_PATH),
         log=_log,
     )
 
@@ -210,7 +210,7 @@ def cmd_build(args: argparse.Namespace) -> None:
         )
     cfg = _load(args.config_dir)
     cache = cache_dir()
-    translator = _translator(args.translator, cfg, cache, args.intra_threads)
+    translator = _translator(args.translator, cfg, cache, args.intra_threads, args.tm)
     _verified_inputs(cfg, cache)
     started = time.monotonic()
 
@@ -305,7 +305,7 @@ def cmd_eval(args: argparse.Namespace) -> None:
         )
     cfg = _load(args.config_dir)
     cache = cache_dir()
-    translator = _translator(args.translator, cfg, cache, args.intra_threads)
+    translator = _translator(args.translator, cfg, cache, args.intra_threads, args.tm)
     _verified_inputs(cfg, cache)
     started = time.monotonic()
     records = (r.record for r in abo.iter_records(cfg.sources.listing_paths(cache)))
@@ -350,8 +350,8 @@ def cmd_eval(args: argparse.Namespace) -> None:
     _log(f"smoke floor: {floor}; report -> {out_dir / REPORT_FILE}")
     if result.status == evaluate.STATUS_FLOOR_FAILED:
         raise CliError(
-            "smoke floor failed: MT chrF on names does not beat the identity baseline by "
-            f"{evaluate.SMOKE_MARGIN} points (ADR-0011); do not commit the seed"
+            f"smoke floor failed: MT chrF on {evaluate.FLOOR_UNIT} does not beat the identity "
+            f"baseline by {evaluate.SMOKE_MARGIN} points (ADR-0011); do not commit the seed"
         )
 
 
@@ -368,6 +368,13 @@ def _translator_args(p: argparse.ArgumentParser, default: str) -> None:
         type=Path,
         default=DEFAULT_EVAL_DIR / RUN_STATS_FILE,
         help="run facts, rewritten only after cache misses (default data/eval/mt/run-stats.json)",
+    )
+    p.add_argument(
+        "--tm",
+        type=Path,
+        default=None,
+        help="translation cache file (default $ANC_DATA_CACHE/mt/tm.sqlite3); an empty one "
+        "re-measures a cold run (pair it with a scratch --out/--out-dir)",
     )
 
 

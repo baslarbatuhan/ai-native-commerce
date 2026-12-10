@@ -52,16 +52,24 @@ def pair_records(n: int) -> list[dict[str, Any]]:
     return [pair_record(i) for i in range(n)]
 
 
-def reference_lookup(records: Sequence[dict[str, Any]]) -> dict[str, str]:
-    """EN segment (brand-detached name remainder or bullet) -> its native TR text."""
+def reference_lookup(
+    records: Sequence[dict[str, Any]], *, names: bool = True, bullets: bool = True
+) -> dict[str, str]:
+    """EN segment (brand-detached name remainder or bullet) -> its native TR text.
+
+    A unit left out is not in the lookup, so ``lookup_translator`` copies it untranslated (it then
+    scores exactly like the identity baseline).
+    """
     out: dict[str, str] = {}
     for record in records:
-        names = {e["language_tag"]: e["value"] for e in record["item_name"]}
-        brand = record["brand"][0]["value"]
-        out[names["en_US"].removeprefix(brand + " ")] = names["tr_TR"].removeprefix(brand + " ")
-        en = [e["value"] for e in record["bullet_point"] if e["language_tag"] == "en_US"]
-        tr = [e["value"] for e in record["bullet_point"] if e["language_tag"] == "tr_TR"]
-        out.update(zip(en, tr, strict=True))
+        if names:
+            pair = {e["language_tag"]: e["value"] for e in record["item_name"]}
+            brand = record["brand"][0]["value"]
+            out[pair["en_US"].removeprefix(brand + " ")] = pair["tr_TR"].removeprefix(brand + " ")
+        if bullets:
+            en = [e["value"] for e in record["bullet_point"] if e["language_tag"] == "en_US"]
+            tr = [e["value"] for e in record["bullet_point"] if e["language_tag"] == "tr_TR"]
+            out.update(zip(en, tr, strict=True))
     return out
 
 

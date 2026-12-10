@@ -17,7 +17,10 @@ untranslated reference: dropped and counted.
 for the MT output and the identity baseline (the English copied as the "translation").
 
 **Gate**: fewer than 100 name pairs -> "insufficient pairs" and a non-zero exit, without the
-floor. Otherwise the smoke floor: MT chrF on names must beat the identity baseline by >= 15 points.
+floor. Otherwise the smoke floor: MT chrF on **bullets** must beat the identity baseline by >= 15
+points. Names are **report-only** (ADR-0011 amendment, 2026-12-10): ABO's native tr_TR names are
+often not translations of the English name and are brand/model-code heavy, so they stay in the
+report with their CIs but never gate.
 
 **Determinism**: every number is rendered as a fixed-point string with 2 decimals; the report and
 ``metrics.json`` hold no timestamps, durations or host facts (those go to ``run-stats.json``).
@@ -50,6 +53,10 @@ NAME = "names"
 BULLET = "bullets"
 SAME_RECORD = "same-record"
 CROSS_RECORD = "cross-record"
+
+# The unit the smoke floor is checked on, and the units that are reported but never gate.
+FLOOR_UNIT = BULLET
+REPORT_ONLY_UNITS = (NAME,)
 
 STATUS_OK = "ok"
 STATUS_FLOOR_FAILED = "smoke_floor_failed"
@@ -293,15 +300,26 @@ class EvalResult:
     sample_outcomes: dict[str, int] = field(default_factory=dict)
 
     @property
-    def floor(self) -> dict[str, str | bool] | None:
+    def floor(self) -> dict[str, Any] | None:
+        """The smoke floor on bullets (ADR-0011 amendment); names are report-only.
+
+        None when there are too few name pairs (no metrics at all). Without any bullet pair the
+        floor cannot be checked and fails.
+        """
         if self.names is None:
             return None
-        mt = Decimal(self.names.mt["chrf"]["score"])
-        identity = Decimal(self.names.identity["chrf"]["score"])
-        return {
-            "unit": NAME,
+        base: dict[str, Any] = {
+            "unit": FLOOR_UNIT,
             "metric": "chrF",
             "margin": fixed(SMOKE_MARGIN),
+            "reportOnly": list(REPORT_ONLY_UNITS),
+        }
+        if self.bullets is None:
+            return {**base, "mt": None, "identity": None, "difference": None, "passed": False}
+        mt = Decimal(self.bullets.mt["chrf"]["score"])
+        identity = Decimal(self.bullets.identity["chrf"]["score"])
+        return {
+            **base,
             "mt": fixed(mt),
             "identity": fixed(identity),
             "difference": fixed(mt - identity),
@@ -393,6 +411,7 @@ def metrics_json(result: EvalResult) -> dict[str, Any]:
     for key, unit in ((NAME, result.names), (BULLET, result.bullets)):
         if unit is not None:
             units[key] = {
+                "role": "smokeFloor" if key == FLOOR_UNIT else "reportOnly",
                 "mt": unit.mt,
                 "identity": unit.identity,
                 "productTypes": _mix(unit.pairs),
@@ -476,6 +495,11 @@ def render_report(result: EvalResult) -> str:
             f"{floor.get('margin')}): **{verdict}** (MT {floor.get('mt')}, identity "
             f"{floor.get('identity')}, difference {floor.get('difference')}).",
             "",
+            "Names are **report-only** (ADR-0011 amendment, 2026-12-10): ABO's native tr_TR",
+            "names are often not translations of the English name and are brand/model-code heavy,",
+            "which inflates the identity baseline. Their scores and CIs are reported below but do",
+            "not gate.",
+            "",
         ]
     lines += ["## Pairs", ""]
     pair_rows = [
@@ -505,7 +529,8 @@ def render_report(result: EvalResult) -> str:
         for title, unit in (("Names", result.names), ("Bullets", result.bullets)):
             if unit is None:
                 continue
-            lines += [f"### {title} ({len(unit.pairs)} pairs)", ""]
+            role = "smoke floor" if title.casefold() == FLOOR_UNIT else "report-only"
+            lines += [f"### {title} ({len(unit.pairs)} pairs, {role})", ""]
             lines += _table(
                 ["System", "Metric", "Score", "95% CI (bootstrap)"],
                 _metric_rows(unit),

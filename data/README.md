@@ -72,7 +72,11 @@ Run them through Task (`task data:profile`, `task data:validate`, …) or by han
 - **Cache:** `$ANC_DATA_CACHE/mt/tm.sqlite3`, keyed by the model fingerprint and the segment's SHA-256,
   holding the post-retry result. A warm build loads no model and rewrites the seed byte for byte.
 - **Run facts:** `eval/mt/run-stats.json` (wall time, tokens/s, peak memory, threads, CPU), rewritten only
-  by a run with cache misses; never part of the determinism claim.
+  by a run with cache misses; never part of the determinism claim. To re-measure on a warm machine, run with
+  an empty `--tm` cache file and a scratch `--out`/`--out-dir`.
+- **Evaluation (ADR-0011):** `eval/mt/report.md` + `metrics.json`. The smoke floor (MT chrF ≥ identity
+  baseline + 15) is checked on bullets; names are report-only, because ABO's native Turkish names are often
+  not translations of the English name (amendment of 2026-12-10).
 
 ## Selection in short
 

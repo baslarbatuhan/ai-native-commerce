@@ -6,8 +6,10 @@ import hashlib
 import json
 import os
 import random
+import re
 import subprocess
 import sys
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -179,6 +181,52 @@ def test_good_mt_passes_and_identity_fails_the_floor() -> None:
     assert bad.floor["difference"] == "0.00"  # MT == the identity baseline
 
 
+def test_names_below_the_margin_pass_when_bullets_pass() -> None:
+    """ADR-0011 amendment: names are report-only; the floor is checked on bullets."""
+    records = pair_records(120)
+    result = evaluate.evaluate(
+        evaluate.collect_pairs(records),
+        lookup_translator(reference_lookup(records, names=False)),  # names stay untranslated
+        seed_qa=None,
+    )
+    assert result.names is not None and result.bullets is not None
+    names_gap = Decimal(result.names.mt["chrf"]["score"]) - Decimal(
+        result.names.identity["chrf"]["score"]
+    )
+    assert names_gap < evaluate.SMOKE_MARGIN  # would fail a floor on names
+    assert result.status == evaluate.STATUS_OK
+    assert result.floor is not None
+    assert (result.floor["unit"], result.floor["passed"]) == ("bullets", True)
+    assert result.floor["reportOnly"] == ["names"]
+
+
+def test_bullets_below_the_floor_fail_even_with_perfect_names() -> None:
+    records = pair_records(120)
+    result = evaluate.evaluate(
+        evaluate.collect_pairs(records),
+        lookup_translator(reference_lookup(records, bullets=False)),  # bullets stay untranslated
+        seed_qa=None,
+    )
+    assert result.names is not None and result.names.mt["chrf"]["score"] == "100.00"
+    assert result.status == evaluate.STATUS_FLOOR_FAILED
+    assert result.floor is not None
+    assert (result.floor["unit"], result.floor["difference"]) == ("bullets", "0.00")
+
+
+def test_without_bullet_pairs_the_floor_cannot_pass() -> None:
+    records = pair_records(120)
+    for record in records:
+        del record["bullet_point"]
+    result = evaluate.evaluate(
+        evaluate.collect_pairs(records),
+        lookup_translator(reference_lookup(records, bullets=False)),
+        seed_qa=None,
+    )
+    assert result.bullets is None
+    assert result.names is not None and result.names.mt["chrf"]["score"] == "100.00"
+    assert result.status == evaluate.STATUS_FLOOR_FAILED
+
+
 def test_names_keep_their_brand_prefix_in_the_eval_too() -> None:
     records = pair_records(120)
     translator = lookup_translator(reference_lookup(records))
@@ -218,7 +266,10 @@ def test_report_content() -> None:
     assert "[`data/seed/NOTICE.md`](../../seed/NOTICE.md)" in report
     assert "CC BY 4.0" in report and "Not affiliated with or endorsed by Amazon." in report
     assert "Reference caveat" in report
-    assert "Smoke floor (chrF on names: MT ≥ identity + 15.00): **passed**" in report
+    assert "Smoke floor (chrF on bullets: MT ≥ identity + 15.00): **passed**" in report
+    assert "Names are **report-only**" in report
+    assert "### Names (130 pairs, report-only)" in report
+    assert "### Bullets (260 pairs, smoke floor)" in report
     assert "nrefs:1|bs:1000|seed:12345" in report  # signatures
     assert "| identity baseline | chrF |" in report
     assert "## Product-type mix of the sample" in report
@@ -227,6 +278,10 @@ def test_report_content() -> None:
     assert "FLORES-101" in report
     metrics = json.loads(metrics_bytes)
     assert metrics["status"] == "ok"
+    assert metrics["smokeFloor"]["unit"] == "bullets"
+    assert metrics["smokeFloor"]["reportOnly"] == ["names"]
+    assert metrics["units"]["names"]["role"] == "reportOnly"
+    assert metrics["units"]["bullets"]["role"] == "smokeFloor"
     assert metrics["units"]["names"]["productTypes"]["CHAIR"] == 22
     assert metrics["qa"]["seed"] == SEED_QA
     assert set(metrics["units"]) == {"names", "bullets"}
@@ -259,7 +314,9 @@ def test_report_and_metrics_are_hook_clean_and_identical_when_rendered_twice() -
     assert_hook_clean(first[0].encode("utf-8") + b"", "report.md")
     assert_hook_clean(first[1], "metrics.json")
     for text in (first[0], first[1].decode("utf-8")):
-        assert "2026" not in text and "seconds" not in text.casefold()  # no time fields
+        # No time fields: no clock times or ISO timestamps, no durations.
+        assert not re.search(r"\b\d{1,2}:\d{2}\b|\d{4}-\d{2}-\d{2}T", text)
+        assert "seconds" not in text.casefold()
 
 
 SUBPROCESS_SCRIPT = """
@@ -353,7 +410,7 @@ def test_cli_eval_floor_failure_exits_non_zero(
     workspace = make_eval_workspace(tmp_path / "ws", pair_records(120))
     monkeypatch.setenv(cli.CACHE_ENV, str(workspace.cache_dir))
     assert _eval(tmp_path / "ws", tmp_path / "out") == 1
-    assert "smoke floor failed" in capsys.readouterr().err
+    assert "smoke floor failed: MT chrF on bullets" in capsys.readouterr().err
     metrics = json.loads((tmp_path / "out" / cli.METRICS_FILE).read_bytes())
     assert metrics["status"] == "smoke_floor_failed"
     assert not (tmp_path / "out" / cli.RUN_STATS_FILE).exists()  # fake runs write no run stats
